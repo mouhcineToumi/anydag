@@ -231,6 +231,24 @@
 /* A place leaves the room its own ⋯ takes under a pointer, so the name ends in an ellipsis before
    the tool rather than under it — the file row's rule, for the same reason. */
 .dag-sidebar__line--place > .dag-sidebar__act { padding-right: 32px; }
+/* Tasks' fold control sits beside the ⋯, at the row's end (#724): the row opens the module, the
+   twisty unfolds its places. It leaves room for both, and turns as it opens. */
+.dag-sidebar__line--twisty > .dag-sidebar__act { padding-right: 56px; }
+.dag-sidebar__twisty {
+  position: absolute;
+  top: 50%;
+  right: 30px;
+  transform: translateY(-50%);
+  color: var(--dag-color-slate);
+}
+.dag-sidebar__twisty:hover { color: var(--dag-color-ink); background: var(--dag-color-outlineSoft); }
+.dag-sidebar__twisty:focus-visible { box-shadow: var(--focus-ring-inset); }
+.dag-sidebar__twisty svg { transition: transform var(--dag-ui-motion-fast) var(--dag-ui-motion-ease); }
+.dag-sidebar__twisty[aria-expanded="true"] svg { transform: rotate(90deg); }
+/* The places inside a place (#724): a row with no mark, its name indented under Tasks', as the
+   drawing sets it. The count is the badge the Tasks row already uses. */
+.dag-sidebar__taskplaces { display: flex; flex-direction: column; gap: 1px; }
+.dag-sidebar__act--sub { padding-left: 28px; }
 /* Its one menu, hung under the row: Put away (decision 2.1). A card, the arrow keys' own, and
    Escape puts the focus back on the ⋯. */
 .dag-sidebar__menu--place {
@@ -881,6 +899,10 @@ html[data-dag-sidebar-drag] * { cursor: grabbing !important; }
 .dag-sidebar[data-sheet] .dag-sidebar__tools { display: flex; top: 0; background: transparent; }
 /* 44×44 each, even though the ⋯ and the + keep their 14px glyph (#209). */
 .dag-sidebar[data-sheet] .dag-sidebar__tool { width: 44px; height: 44px; }
+/* The fold control is a finger's too, and sits beside the always-drawn ⋯ (#724). */
+.dag-sidebar[data-sheet] .dag-sidebar__twisty { right: 52px; width: 44px; height: 44px; }
+.dag-sidebar[data-sheet] .dag-sidebar__line--twisty > .dag-sidebar__act { padding-right: 100px; }
+.dag-sidebar[data-sheet] .dag-sidebar__act--sub { padding-left: 32px; }
 .dag-sidebar[data-sheet] .dag-sidebar__filter-row,
 .dag-sidebar[data-sheet] .dag-sidebar__filter-all { min-height: var(--dag-ui-control-touch); font-size: var(--chrome-text-lg); }
 .dag-sidebar[data-sheet] .dag-sidebar__row:has(+ .dag-sidebar__tools) { padding-right: 52px; }

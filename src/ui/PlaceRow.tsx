@@ -1,8 +1,10 @@
-import { EyeOff, MoreHorizontal } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { ChevronRight, EyeOff, MoreHorizontal, PinOff } from "lucide-react";
+import type { ReactNode, RefObject } from "react";
 
 import { IconButton } from "./controls";
+import { useMenuCard } from "./menuCard";
 import type { Place, PlaceId } from "./places";
+import type { TaskPlace } from "./taskPlaces";
 
 /** Lucide at one size and weight, stated once — the sidebar's rule. */
 const ICON = { size: 16, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -35,6 +37,7 @@ export function PlaceRow({
   current,
   sheet,
   aside,
+  twisty,
   onOpen,
   onAway,
 }: {
@@ -45,30 +48,23 @@ export function PlaceRow({
   sheet: boolean;
   /** A fact at the row's end — the open tasks' count, the questions still in Mistakes. */
   aside?: ReactNode;
+  /** The fold control a place with places inside it has (#724): Tasks is the only one today. */
+  twisty?: { expanded: boolean; onToggle(): void };
   onOpen(): void;
   onAway(id: PlaceId): void;
 }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const more = useRef<HTMLButtonElement>(null);
+  const { open, setOpen, box, toggle: more, menu } = useMenuCard(true);
   const Icon = place.icon;
   const hook = PLACE_HOOK[place.id];
-
-  /* A press anywhere else shuts it, as every popover here does. Escape is the menu's own, so the
-     focus goes back to the control that opened it. */
-  useEffect(() => {
-    if (!open) return;
-    const down = (e: PointerEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", down, true);
-    return () => document.removeEventListener("pointerdown", down, true);
-  }, [open]);
 
   return (
     <div
       ref={box}
-      className="dag-sidebar__line dag-sidebar__line--place"
+      className={
+        twisty
+          ? "dag-sidebar__line dag-sidebar__line--place dag-sidebar__line--twisty"
+          : "dag-sidebar__line dag-sidebar__line--place"
+      }
       /* Tab out of the menu and it shuts: the next control is the next one in the column, not a
          card left open behind the focus. */
       onBlur={(e) => {
@@ -100,6 +96,19 @@ export function PlaceRow({
         <span>{place.label}</span>
         {aside}
       </button>
+      {twisty ? (
+        <IconButton
+          size="sm"
+          className="dag-sidebar__twisty"
+          data-dag-sidebar-tasks-twisty=""
+          aria-expanded={twisty.expanded}
+          aria-label={twisty.expanded ? "Fold the places under Tasks" : "Open the places under Tasks"}
+          tip={twisty.expanded ? "Fold the places under Tasks" : "Open the places under Tasks"}
+          onClick={twisty.onToggle}
+        >
+          <ChevronRight {...SMALL} aria-hidden="true" />
+        </IconButton>
+      ) : null}
       <span className="dag-sidebar__tools">
         <IconButton
           ref={more}
@@ -117,14 +126,11 @@ export function PlaceRow({
       </span>
       {open ? (
         <PlaceMenu
+          menu={menu}
           place={place}
           onAway={() => {
             setOpen(false);
             onAway(place.id);
-          }}
-          onClose={(focus) => {
-            setOpen(false);
-            if (focus) more.current?.focus();
           }}
         />
       ) : null}
@@ -133,20 +139,14 @@ export function PlaceRow({
 }
 
 /** The one menu a place has: what it is, and the way to put it away. */
-function PlaceMenu({ place, onAway, onClose }: { place: Place; onAway(): void; onClose(focus: boolean): void }) {
-  const onKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "Escape") return;
-    e.preventDefault();
-    e.stopPropagation();
-    onClose(true);
-  };
+function PlaceMenu({ menu, place, onAway }: { menu: RefObject<HTMLDivElement | null>; place: Place; onAway(): void }) {
   return (
     <div
+      ref={menu}
       className="dag-sidebar__menu dag-sidebar__menu--place"
       role="menu"
       aria-label={place.label}
       data-dag-sidebar-place-menu={place.id}
-      onKeyDown={onKey}
     >
       <button
         type="button"
@@ -159,6 +159,127 @@ function PlaceMenu({ place, onAway, onClose }: { place: Place; onAway(): void; o
         <EyeOff {...ICON} aria-hidden="true" />
         <span>Put away</span>
       </button>
+    </div>
+  );
+}
+
+/**
+ * One place inside Tasks (#724, decision T4.1): its name, indented under the Tasks row, and the
+ * count beside it when the place has one. It is a row of the same height and voice as a place, with
+ * no mark: the indent is what says it is inside one, as the drawing does.
+ */
+export function TaskPlaceRow({
+  place,
+  current,
+  count,
+  onOpen,
+}: {
+  place: TaskPlace;
+  current: boolean;
+  /** The number beside it, or `null` for a place that says none; zero draws no badge. */
+  count: number | null;
+  onOpen(): void;
+}) {
+  return (
+    <div className="dag-sidebar__line dag-sidebar__line--place">
+      <button
+        type="button"
+        className="dag-sidebar__act dag-sidebar__act--sub"
+        data-dag-sidebar-task-place={place.id}
+        aria-current={current ? "page" : undefined}
+        title={place.label}
+        onClick={onOpen}
+      >
+        <span>{place.label}</span>
+        {count ? (
+          <span className="dag-sidebar__badge" data-dag-sidebar-task-count={place.id} aria-label={`${count} in ${place.label}`}>
+            {count}
+          </span>
+        ) : null}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * A project pinned under Tasks (#724, decision T4.1): one press opens its note, and its own `⋯`
+ * unpins it. A pin is the person's preference, by the note's id, so this row keeps its place when
+ * the project is renamed; one whose project is gone is not drawn at all.
+ */
+export function PinnedTaskRow({
+  name,
+  title,
+  current,
+  onOpen,
+  onUnpin,
+}: {
+  /** The project note's name, which is what the row opens and its hooks carry. */
+  name: string;
+  /** What the project is called now. */
+  title: string;
+  current: boolean;
+  onOpen(): void;
+  onUnpin(): void;
+}) {
+  const { open, setOpen, box, toggle: more, menu } = useMenuCard(true);
+
+  return (
+    <div
+      ref={box}
+      className="dag-sidebar__line dag-sidebar__line--place"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
+      }}
+    >
+      <button
+        type="button"
+        className="dag-sidebar__act dag-sidebar__act--sub"
+        data-dag-sidebar-task-pin={name}
+        aria-current={current ? "page" : undefined}
+        title={title}
+        onClick={onOpen}
+      >
+        <span>{title}</span>
+      </button>
+      <span className="dag-sidebar__tools">
+        <IconButton
+          ref={more}
+          size="sm"
+          className="dag-sidebar__tool"
+          data-dag-sidebar-task-pin-more={name}
+          aria-label={`More for ${title}`}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          tip="Unpin from Tasks"
+          onClick={() => setOpen((was) => !was)}
+        >
+          <MoreHorizontal {...SMALL} aria-hidden="true" />
+        </IconButton>
+      </span>
+      {open ? (
+        <div
+          ref={menu}
+          className="dag-sidebar__menu dag-sidebar__menu--place"
+          role="menu"
+          aria-label={title}
+          data-dag-sidebar-task-pin-menu={name}
+        >
+          <button
+            type="button"
+            role="menuitem"
+            className="dag-more__item"
+            data-dag-sidebar-task-unpin={name}
+            autoFocus
+            onClick={() => {
+              setOpen(false);
+              onUnpin();
+            }}
+          >
+            <PinOff {...ICON} aria-hidden="true" />
+            <span>Unpin from Tasks</span>
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -236,6 +236,20 @@ the sidebar* draws one switch per place (`data-dag-setting-place`) and puts it b
 away still opens from find and run**, and **opening a vault still writes no byte of it**: the
 preference is the browser's and the app's home's, never a file in the folder.
 
+**One place has places inside it.** Tasks is the only row of the five that opens like a folder
+(#724, decision T4.1): Inbox, This week, All tasks and Projects, then whatever the person pinned —
+today a project, later a kept view (#731) — in the order `src/ui/taskPlaces.ts` keeps. Each is a row
+of the sidebar's height under Tasks, with no mark and indented, so the indent is what says it is
+inside one; the row of the place that is open is the current row (`data-dag-sidebar-task-place`),
+and the Tasks row is current only while they are folded. **The fold is a preference**,
+`dag:tasks-open` in `PREF_KEYS`, the person's and open when absent; its control is the row's twisty
+(`data-dag-sidebar-tasks-twisty`), not a second menu. **A place with no page is not drawn**: the list
+is typed, and a row appears as its page lands — This week and All tasks are here, and #725 and #728
+add Inbox and Projects. **A project is pinned from its row's menu** and stored by its note's id in
+`dag:tasks-pins`, so a rename keeps the row; the pinned row's own `⋯` unpins it. **The places are
+the pages, so there is no *Week*, *Open*, *Done*, *All* switch**: This week and All tasks each draw
+the page header, and the module opens on This week.
+
 ## Space, corners and elevation
 
 - **Space**: `ui.space.*` is 4, 8, 12, 16 and 24 px (`--dag-ui-space-1` to `--dag-ui-space-5`), on

@@ -589,6 +589,93 @@ test("the sidebar has four kinds, in this order, divided by labels and space", a
   await expect(tools.locator("[data-dag-sidebar-new]")).toBeVisible();
 });
 
+test("the Tasks row opens its places, and the row of the place that is open is current", async ({ page }) => {
+  await fresh(page);
+  const week = page.locator('[data-dag-sidebar-task-place="week"]');
+  const all = page.locator('[data-dag-sidebar-task-place="all"]');
+  const tasks = page.locator('[data-dag-sidebar-place="tasks"]');
+
+  /* The places are unfolded for a person who has not said otherwise: This week and All tasks, and
+     nothing that has no page yet. */
+  await expect(week).toBeVisible();
+  await expect(week).toContainText("This week");
+  await expect(all).toBeVisible();
+  await expect(all).toContainText("All tasks");
+  expect(
+    await page
+      .locator("[data-dag-sidebar-task-place]")
+      .evaluateAll((els) => els.map((e) => e.getAttribute("data-dag-sidebar-task-place"))),
+  ).toEqual(["week", "all"]);
+
+  /* A row is a place: one press opens its page, and it is the current one. */
+  await all.click();
+  await expect(page).toHaveURL(/tasks=1/);
+  await expect(page.locator("[data-dag-tasks]")).toBeVisible();
+  await expect(all).toHaveAttribute("aria-current", "page");
+  await expect(tasks).not.toHaveAttribute("aria-current", /.+/);
+  await week.click();
+  await expect(page).toHaveURL(/tasks=week/);
+  await expect(week).toHaveAttribute("aria-current", "page");
+  await expect(tasks).not.toHaveAttribute("aria-current", /.+/);
+
+  /* The twisty folds them, and the Tasks row says where the person is while they are away. It is
+     the person's preference, so it is remembered. */
+  await page.locator("[data-dag-sidebar-tasks-twisty]").click();
+  await expect(week).toHaveCount(0);
+  await expect(all).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("dag:tasks-open"))).toBe("0");
+  await expect(tasks).toHaveAttribute("aria-current", "page");
+  await page.reload();
+  await expect(page.locator("[data-dag-tasks]")).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('[data-dag-sidebar-task-place="week"]')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("dag:tasks-open"))).toBe("0");
+
+  /* And it opens again, with no value stored when it is the default. */
+  await page.locator("[data-dag-sidebar-tasks-twisty]").click();
+  await expect(page.locator('[data-dag-sidebar-task-place="week"]')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("dag:tasks-open"))).toBeNull();
+});
+
+test("a project is pinned under Tasks from its menu, and unpinned from the row it makes", async ({ page }) => {
+  const project = `${folder}/Launch`;
+  fs.writeFileSync(
+    path.join(BOARDS, `${project}.md`),
+    "---\ntitle: Launch\nkind: project\nstate: active\n---\n\nThe spring release.\n",
+  );
+  await fresh(page);
+  /* The project is a row in Files; open its folder to find it (the open board's own folder may
+     already be open). */
+  const folderButton = folderRow(page, folder);
+  if ((await folderButton.getAttribute("aria-expanded")) !== "true") await folderButton.click();
+  const row = fileRow(page, project);
+  await expect(row).toBeVisible();
+
+  /* Its menu pins it under Tasks. */
+  await row.click({ button: "right" });
+  await page.locator('[data-dag-sidebar-menu-item="pin-tasks"]').click();
+  const pinned = page.locator(`[data-dag-sidebar-task-pin="${project}"]`);
+  await expect(pinned).toBeVisible();
+  await expect(pinned).toHaveText("Launch");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("dag:tasks-pins") ?? "[]"));
+  expect(saved).toEqual([{ kind: "project", id: expect.any(String) }]);
+
+  /* The row is a place: one press opens the project's note, and it is current while it is open. */
+  await pinned.click();
+  await expect(page.locator("[data-dag-note-view]")).toBeVisible();
+  expect(new URL(page.url()).searchParams.get("note")).toBe(project);
+  await expect(pinned).toHaveAttribute("aria-current", "page");
+
+  /* It survives a reload. */
+  await page.reload();
+  await expect(page.locator(`[data-dag-sidebar-task-pin="${project}"]`)).toBeVisible();
+
+  /* Its own ⋯ unpins it, and nothing is stored once the list is empty. */
+  await clickOnHover(page, `[data-dag-sidebar-task-pin="${project}"]`, `[data-dag-sidebar-task-pin-more="${project}"]`);
+  await page.locator(`[data-dag-sidebar-task-unpin="${project}"]`).click();
+  await expect(page.locator(`[data-dag-sidebar-task-pin="${project}"]`)).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("dag:tasks-pins"))).toBeNull();
+});
+
 test("a place is put away from its menu, still opens from find and run, and Settings brings it back", async ({ page }) => {
   await fresh(page);
   const tasks = page.locator('[data-dag-sidebar-place="tasks"]');

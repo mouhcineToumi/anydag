@@ -78,6 +78,21 @@ export const FAVOURITES = "dag:favourites";
  */
 export const PLACES_AWAY = "dag:sidebar-places";
 /**
+ * Whether the Tasks row in the sidebar is unfolded to its places (#724, decision T4.1). `"0"` is
+ * closed; absent is open, so the week and its count are in view for a person who has never touched
+ * it. **The person's, in every vault, and in `PREF_KEYS`**, `PLACES_AWAY`'s reason: the row's shape
+ * is how this person works, and it is the same in every vault. A snapshot reads none of it.
+ * `src/ui/taskPlaces.ts` owns what the rows are; the column reads this one.
+ */
+export const TASKS_OPEN = "dag:tasks-open";
+/**
+ * The projects pinned under Tasks (#724, decision T4.1): a JSON list of `{kind, id}`, stored by the
+ * project note's permanent id so a rename or a move keeps the row. **The person's, in every vault,
+ * and in `PREF_KEYS`**, `PLACES_AWAY`'s reason — which shortcuts somebody keeps is theirs. A kept
+ * view (#731) joins the same list with its own kind.
+ */
+export const TASKS_PINS = "dag:tasks-pins";
+/**
  * Which folders in the sidebar are open — **this browser's, and deliberately not in `PREF_KEYS`.**
  *
  * View state, like a scroll position: a laptop and a phone have no reason to agree on which
@@ -112,11 +127,6 @@ export const RECENT_FILES = "dag:recent-files";
  * settings that travel every time they switch.
  */
 export const TASKS_VIEW = "dag:tasks-view";
-/**
- * Which tab of the Tasks page is pressed — *Open*, *Done* or *All* (#311). `TASKS_VIEW`'s reason:
- * which of their tasks somebody is looking at is view state, this browser's, not in `PREF_KEYS`.
- */
-export const TASKS_TAB = "dag:tasks-tab";
 /**
  * How the Tasks page's list is ordered, grouped and drawn — the Order and Display menus (#311), one
  * JSON object read by `displayOf` in `src/ui/taskView.ts`. **The person's, in every vault**, for
@@ -253,6 +263,8 @@ export const PREF_KEYS = [
   SIDEBAR,
   SIDEBAR_WIDTH,
   PLACES_AWAY,
+  TASKS_OPEN,
+  TASKS_PINS,
   FAVOURITES,
   CALENDAR_HIDE,
   TASKS_DISPLAY,

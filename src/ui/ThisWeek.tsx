@@ -31,9 +31,9 @@ import {
   type Row,
   type TaskWrites,
 } from "./taskList";
-import { rememberOrder, type TaskTab } from "./taskModel";
+import { rememberOrder } from "./taskModel";
 import { usePlanNow, weekSpan } from "./TaskPlan";
-import { displayPart, newTaskAction, TaskRow, TasksEmpty, TaskTabs, useTaskLists } from "./Tasks";
+import { displayPart, newTaskAction, TaskRow, TasksEmpty, useTaskLists } from "./Tasks";
 import { columnRows, orderRow, orderRows } from "./TasksBar";
 import { under, type MenuRow } from "./TasksMenu";
 import { compareRows, displayOf, displayText, type TaskColumn, type TaskDisplay } from "./taskView";
@@ -322,17 +322,14 @@ export function ThisWeekView({
   header,
   list,
   onOpen,
-  onTab,
   locked = false,
   asking = false,
   onAsk,
 }: {
-  /** The page header, which this page hands the module's views, its count, its Display and New task. */
+  /** The page header, which this page hands its count, its Display and New task. */
   header: PageHeader;
   list: BoardTree;
   onOpen(name: string): void;
-  /** To the whole list, on that tab. */
-  onTab(tab: TaskTab): void;
   locked?: boolean;
   /** Whether the New task dialog is up — the header's button opens it, and `C` here. */
   asking?: boolean;
@@ -462,7 +459,6 @@ export function ThisWeekView({
   return (
     <>
       {header({
-        views: <TaskTabs tab={null} list={list} onTab={onTab} />,
         /* The week's days are the part that gives way: a header short of room drops them at its second
            fold step (this page's Display holds no folded part), before its title is cut short. */
         others: (

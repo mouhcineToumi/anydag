@@ -5,7 +5,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { newTaskText } from "../src/ui/NewTask";
-import { identity, tabLabel, tasksPlaceOf } from "../src/ui/tabs/model";
+import { identity, tabLabel } from "../src/ui/tabs/model";
+import { tasksPlaceOf } from "../src/ui/taskPlaces";
 import { changedTask } from "../src/ui/taskList";
 import { finishedWords, todoWaiting, weekBands, weekDone, type Bandable } from "../src/ui/weekModel";
 import { carriedWords, planOf, todayIn, weekTasks, type PlanNow } from "../src/note/plan";
@@ -160,7 +161,7 @@ describe("the module's places", () => {
     expect(tasksPlaceOf(new URLSearchParams("tasks=1&project=p"))).toBe("all");
     expect(tasksPlaceOf(new URLSearchParams("tasks=2"))).toBeNull();
     expect(tabLabel("tasks=week", {})).toBe("This week");
-    expect(tabLabel("tasks=1", {})).toBe("Tasks");
+    expect(tabLabel("tasks=1", {})).toBe("All tasks");
     expect(identity("tasks=week")).not.toBe(identity("tasks=1"));
     expect(identity("tasks=1&project=p")).toBe(identity("tasks=1"));
   });

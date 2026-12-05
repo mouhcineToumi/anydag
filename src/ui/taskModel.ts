@@ -2,27 +2,17 @@ import { collation } from "@/locale";
 import { compareTasks, finished, numberOf, numberText, today, type Task, type TaskState } from "@/note/task";
 
 /**
- * The Tasks page's rules with no drawing in them (#311): which tab a task is on, how its date and
- * its last change are said, and what the count line says. `test/task-model.test.ts` holds them.
+ * The Tasks module's rules with no drawing in them (#311): how its count line is said, and how a
+ * date and a last change are read. `test/task-model.test.ts` holds them.
  */
 
-/** The three tabs in the top bar: what is still to do, what is finished (done or cancelled), and both. */
-export const TABS = ["open", "done", "all"] as const;
-export type TaskTab = (typeof TABS)[number];
-
-export const TAB_LABEL: Readonly<Record<TaskTab, string>> = { open: "Open", done: "Done", all: "All" };
-
-/** Whether a task in `status` is listed on `tab`. */
-export const onTab = (state: TaskState, tab: TaskTab): boolean =>
-  tab === "all" ? true : tab === "done" ? finished(state) : !finished(state);
-
-/** A stored tab, or the open one for anything else. */
-export const tabOf = (raw: string | null | undefined): TaskTab =>
-  (TABS as readonly string[]).includes(raw ?? "") ? (raw as TaskTab) : "open";
-
-/** What the count line under the top bar says, off the tasks the tab and the scope keep. */
+/**
+ * What the count line says, off the tasks the filter leaves: *16 tasks, 2 overdue*; with words in
+ * the filter field, how many of the page's they leave: *3 of 16 tasks*. Done and cancelled are
+ * folded under their headings in All tasks, and are counted here.
+ */
 export interface Counted {
-  /** Every task the tab lists, before the words in the filter field narrow them. */
+  /** Every task the place lists, before the words in the filter field narrow them. */
   all: number;
   /** How many of them the words leave. */
   shown: number;
@@ -30,19 +20,11 @@ export interface Counted {
   late: number;
 }
 
-/**
- * *13 open, 2 overdue*; *3 done*; *16 tasks, 2 overdue*. With words in the filter field, how many of
- * the tab's they leave: *3 of 13 open*.
- */
-export function countLine(tab: TaskTab, c: Counted, filtered: boolean): string {
-  const noun = tab === "open" ? "open" : tab === "done" ? "done" : c.all === 1 ? "task" : "tasks";
+/** *16 tasks, 2 overdue*; *3 of 16 tasks* while the filter leaves three. */
+export function countLine(c: Counted, filtered: boolean): string {
+  const noun = c.all === 1 ? "task" : "tasks";
   const head = filtered ? `${c.shown} of ${c.all} ${noun}` : `${c.all} ${noun}`;
-  return c.late && tab !== "done" ? `${head}, ${c.late} overdue` : head;
-}
-
-/** The Done tab's order: what was finished most recently first, then by title. */
-export function compareRecent(a: { task: Task; title: string }, b: { task: Task; title: string }): number {
-  return (b.task.changed ?? 0) - (a.task.changed ?? 0) || collation({ numeric: true }).compare(a.title, b.title);
+  return c.late ? `${head}, ${c.late} overdue` : head;
 }
 
 /**

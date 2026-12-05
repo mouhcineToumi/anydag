@@ -262,19 +262,23 @@ test("a week with nothing planned says so; Pull from Todo opens Todo beside it, 
   await expect(todo).toHaveCount(0);
 });
 
-test("This week is where the module opens, and its header goes to the whole list and back", async ({ page }) => {
+test("This week is where the module opens, and the sidebar's places go to the whole list and back", async ({ page }) => {
   const ws = await weekPage(page, { one: task("Order the printer", ["state: todo", `week: ${WEEK}`]) });
-  await expect(page.locator('[data-dag-tasks-tab="week"]')).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator('[data-dag-tasks="week"]')).toBeVisible();
   /* Always a list: no board to switch to. */
   await page.locator("[data-dag-tasks-display-button]").click();
   await expect(page.locator("[data-dag-tasks-layout]")).toHaveCount(0);
   await page.keyboard.press("Escape");
 
-  await page.locator('[data-dag-tasks-tab="open"]').click();
+  /* Each place is a row in the sidebar (#724), one press away. */
+  await openSidebar(page);
+  await page.locator('[data-dag-sidebar-task-place="all"]').click();
   await expect(page).toHaveURL(/tasks=1/);
   await expect(page.locator('[data-dag-task-row="one"]')).toBeVisible();
-  await page.locator('[data-dag-tasks-tab="week"]').click();
+  await expect(page.locator('[data-dag-sidebar-task-place="all"]')).toHaveAttribute("aria-current", "page");
+  await page.locator('[data-dag-sidebar-task-place="week"]').click();
   await expect(page).toHaveURL(/tasks=week/);
+  await expect(page.locator('[data-dag-sidebar-task-place="week"]')).toHaveAttribute("aria-current", "page");
 
   /* From another page, the module's row in the sidebar opens it. */
   await page.goto(`/?note=one&vault=${ws}`);
@@ -282,6 +286,19 @@ test("This week is where the module opens, and its header goes to the whole list
   await page.locator("[data-dag-sidebar-tasks]").click();
   await expect(page).toHaveURL(/tasks=week/);
   await expect(page.locator('[data-dag-tasks="week"]')).toBeVisible();
+});
+
+test("the count beside This week in the sidebar follows the task index, without a reload", async ({ page }) => {
+  await weekPage(page, { one: task("Order the printer", ["state: todo", `week: ${WEEK}`]) });
+  await openSidebar(page);
+  const badge = page.locator('[data-dag-sidebar-task-count="week"]');
+  await expect(badge).toHaveText("1");
+
+  /* Made here, it lands in Todo and in this week, and the row's count with it. */
+  const box = page.locator('[data-dag-task-add="todo"]');
+  await box.fill("Call the landlord");
+  await box.press("Enter");
+  await expect(badge).toHaveText("2");
 });
 
 test("the keyboard reaches the answers and Pull from Todo, with a ring on each", async ({ page }) => {

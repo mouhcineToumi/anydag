@@ -88,6 +88,14 @@ read it through `usePref`, so the two cannot disagree. A place put away still op
 run. It is in the person's half of `PREF_KEYS`, so it follows them to another browser, and it is
 never written into the vault: opening a vault still writes no byte of it.
 
+**Tasks' places and pins are the person's too (#724).** `dag:tasks-open` says whether the Tasks row
+is unfolded to its places — `"0"` is closed, and absent is open, so the week and its count are in
+view for a person who has never touched it. `dag:tasks-pins` is a JSON list of `{kind, id}`: a
+pinned project, by its note's permanent id so a rename or a move keeps the row, and a place for a
+kept view (#731) when one lands. Both are in the person's half of `PREF_KEYS`, the same in every
+vault, and neither is ever written to the vault. `src/ui/taskPins.ts` owns the list and its reading;
+the column's twisty and a project row's *Pin under Tasks* write them.
+
 The headings and the words on the tabs are the scopes: *You*, *This computer* and *This vault*.
 Each heading is ink, with one short line under it in slate saying what it means — under
 the third, "Saved with <vault name>. Another vault has its own." Every pane repeats its scope in a small pill beside its title, so a tab read on its

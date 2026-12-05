@@ -71,6 +71,7 @@ describe("a place", () => {
     expect(kindOf("table=t&tab=x")).toBe("table");
     expect(kindOf("file=a.pdf")).toBe("file");
     expect(kindOf("tasks=1&project=p")).toBe("tasks");
+    expect(kindOf("tasks=week")).toBe("tasks");
     expect(kindOf("calendar=week")).toBe("calendar");
     expect(kindOf("graph=1")).toBe("graph");
     expect(kindOf("quizzes=1&run=mistakes")).toBe("quizzes");
@@ -92,6 +93,8 @@ describe("a place", () => {
   it("is one tab per document or page, and Home is never shared", () => {
     expect(identity("board=plan&page=p2")).toBe(identity("board=plan"));
     expect(identity("calendar=week&date=2026-01-01")).toBe(identity("calendar=1"));
+    expect(identity("tasks=1")).toBe("tasks:all");
+    expect(identity("tasks=week")).toBe("tasks:week");
     expect(identity("graph=1")).not.toBeNull();
     expect(identity("graph=1")).not.toBe(identity("calendar=1"));
     expect(identity("search=export")).toBe("search");
@@ -103,6 +106,8 @@ describe("a place", () => {
   it("is called by the file's title, else the last part of its name, or the page's name", () => {
     expect(tabLabel("note=work%2Fideas", {})).toBe("ideas");
     expect(tabLabel("note=work%2Fideas", { "work/ideas": "Ideas for Q3" })).toBe("Ideas for Q3");
+    expect(tabLabel("tasks=1", {})).toBe("All tasks");
+    expect(tabLabel("tasks=week", {})).toBe("This week");
     expect(tabLabel("calendar=1", {})).toBe("Calendar");
     expect(tabLabel("graph=1", {})).toBe("Graph");
     expect(tabLabel("search=export", {})).toBe("Search: export");

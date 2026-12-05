@@ -665,26 +665,7 @@ button.dag-task-pri:focus-visible { box-shadow: var(--focus-ring); }
 }
 .dag-tasks__spacer { flex: 1; min-width: 12px; }
 
-/* The tabs in the top bar: Open, Done, All, each with its count. */
-.dag-tasks__tabs { display: flex; gap: 2px; flex: none; }
-.dag-tasks__tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 10px;
-  font: inherit;
-  font-size: var(--chrome-text-md);
-  color: var(--dag-color-slate);
-  background: transparent;
-  border: none;
-  border-radius: var(--dag-ui-radius-control);
-  cursor: pointer;
-}
-.dag-tasks__tab:hover { color: var(--dag-color-ink); background: var(--dag-color-paper100); }
-.dag-tasks__tab[aria-selected="true"] { color: var(--dag-color-ink); background: var(--dag-color-paper200); }
-.dag-tasks__tab:focus-visible { box-shadow: var(--focus-ring-inset); }
-.dag-tasks__tab-n { font-size: var(--chrome-text-xs); color: var(--dag-color-slate); font-variant-numeric: tabular-nums; }
+/* The places are in the sidebar (#724): the header's Open, Done, All switch went with them. */
 
 /*
  * The Filter card in the header (#668): the field, the fields in use as chips with *Add a filter*, and
