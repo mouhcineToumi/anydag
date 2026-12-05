@@ -757,8 +757,8 @@
   }
   .dag-settings-modal .dag-switch:checked { background: transparent; }
   .dag-settings-modal .dag-switch:checked::before {
-    background: var(--dag-color-accent);
-    border-color: var(--dag-color-accent);
+    background: var(--dag-color-paper200);
+    border-color: var(--dag-color-paper200);
     transform: none;
   }
   .dag-settings-modal .dag-switch:checked::after {

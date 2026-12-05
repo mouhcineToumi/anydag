@@ -413,7 +413,8 @@
  *
  * - under the pointer: the lightest fill, `paper100`;
  * - current: a darker fill, `paper200`, and the heavy weight;
- * - selected, as one of several: a fill, a 1px outline inside the row, and a tick in its gutter;
+ * - selected, as one of several: an `accentSoft` fill, a 1px `accent` outline inside the row, and
+ *   an `accent` tick in its gutter — current is grey and weight, selected is accent (#683);
  * - focus: the one ring, inside the row, drawn when its main control (`dag-listrow__main`, the name
  *   that opens it) has the keyboard's focus; the row's other controls keep their own ring;
  * - needs you: the words the caller puts at the end heavy (*Overdue, Tue 1 Dec*, *Waiting for you*),
@@ -447,7 +448,7 @@
   top: 50%;
   translate: 0 -50%;
   display: inline-flex;
-  color: var(--dag-color-ink);
+  color: var(--dag-color-accent);
   pointer-events: none;
 }
 
@@ -457,7 +458,7 @@
 .dag-listrow[data-selected],
 .dag-listrow[data-selected]:hover {
   background: var(--dag-color-accentSoft);
-  box-shadow: inset 0 0 0 1px var(--dag-color-ink);
+  box-shadow: inset 0 0 0 1px var(--dag-color-accent);
 }
 /* The ring is the row's: its main control draws none of its own, and the ring covers the outline. */
 .dag-listrow:has(.dag-listrow__main:focus-visible) { box-shadow: var(--focus-ring-inset); }

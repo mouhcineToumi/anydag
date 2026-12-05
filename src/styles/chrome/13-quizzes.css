@@ -451,8 +451,8 @@ button.dag-quiz__pin:disabled { opacity: 0.5; cursor: default; }
 }
 .dag-quiz__shuffle .dag-switch:checked { background: transparent; }
 .dag-quiz__shuffle .dag-switch:checked::before {
-  background: var(--dag-color-accent);
-  border-color: var(--dag-color-accent);
+  background: var(--dag-color-paper200);
+  border-color: var(--dag-color-paper200);
   transform: none;
 }
 .dag-quiz__shuffle .dag-switch:checked::after {

@@ -287,18 +287,18 @@ html[data-dag-sidepanel-sizing] .dag-sidepanel__grip::after { background: var(--
 .dag-doctabs__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* The one tab has no close, so no room is kept for one. */
 .dag-doctabs[data-dag-doctabs-alone] .dag-doctabs__tab { padding-right: 10px; }
-/* The tab in front is lifted onto the page it opens, joined to it, with the accent as its cap — a
-   change of fill alone did not read as *the* document on the page strip either. */
+/* The tab in front is lifted onto the page it opens and joins it: `paper` against the strip's
+   `paper100`, an `outline` edge and the heavy weight. Where you are is grey and weight, so the cap
+   that used to be the accent is gone (#683, decisions 7.0 and 7.1); the accent is kept for what
+   can be acted on. */
 .dag-doctabs__wrap--on .dag-doctabs__tab {
   color: var(--dag-color-ink);
   font-weight: var(--dag-ui-weight-strong);
   background: var(--dag-color-paper);
   border-color: var(--dag-color-outline);
-  box-shadow: inset 0 2px 0 var(--dag-color-accent);
   margin-bottom: -1px;
 }
 .dag-doctabs__tab:focus-visible { outline: none; box-shadow: var(--focus-ring-inset); }
-.dag-doctabs__wrap--on .dag-doctabs__tab:focus-visible { box-shadow: var(--focus-ring-inset), inset 0 2px 0 var(--dag-color-accent); }
 .dag-doctabs__close {
   position: absolute;
   right: 4px;

@@ -15,7 +15,7 @@ import type { HTMLAttributes, ReactNode, Ref } from "react";
  * |---|---|---|
  * | under the pointer | (`:hover`) | the lightest fill |
  * | current | `current` | a darker fill and the heavy weight; `aria-current` |
- * | selected, as one of several | `selected` | a fill, an outline and a tick |
+ * | selected, as one of several | `selected` | the accent's tint, an accent outline and an accent tick |
  * | focus | (a `dag-listrow__main` control's `:focus-visible`) | the one ring, inside the row |
  * | needs you | `needs` | **the caller says it in words** at the end (*Overdue, Tue 1 Dec*), and those words are heavy; the name stays regular (#723) |
  * | done | `done` | the mark filled (the list's stylesheet fills its glyph) and the name quiet; no line through it |

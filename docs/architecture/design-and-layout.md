@@ -147,8 +147,12 @@ holds the classes, the pass-through of every `data-dag-*` and the refusal.
 
 **A control says its state without a hue** (#666, decision 5.0). A switch was a grey fill off and
 an accent fill on, so in greyscale only the knob's position told them apart; it is now a 1.5px
-outline off (knob left, slate) and a filled accent track on (knob right, card), in the same 32×18
-box. A check was already an outline against a filled tick and stays so; only its off state became
+outline off (knob left, slate) and a filled `paper200` track on (knob right, card), in the same
+32×18 box. **The track is grey because the accent means act, and a setting's choice is where you
+are** (#683, decisions 7.0 and 7.1): the current sidebar row is `card` with the heavy weight, the
+current tab is `paper`, and the accent is kept for the primary action, the focus ring, a selected
+row's outline and tick, a drop target and a link. `check:design` holds the four surfaces' states.
+A check was already an outline against a filled tick and stays so; only its off state became
 transparent inside the outline. A field with focus used the accent ring; it is now a 2px ink border
 whose padding gives back the pixel, so the 30px box does not move. A refused field wears the same
 border and its reason under it (`problem=` on `TextField`), `aria-invalid` and `aria-describedby`

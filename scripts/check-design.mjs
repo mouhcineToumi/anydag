@@ -213,6 +213,69 @@ for (const r of rules)
   if (LIST_ROWS.test(r.selector) && /line-through/.test(r.decls))
     rowNote(`a list row's name is struck through (${r.file}); done is a filled mark and a quiet name`, r.selector);
 
+/* ---- Colour roles: the accent means act, current is grey and weight (#683) ---- */
+
+/*
+ * DESIGN.md's *Colour roles* and *The map from each surface to its role*: the accent has one job —
+ * the primary action, the focus ring, a selection, a drop target and a link — and where you are is
+ * grey and weight. The four surfaces the map names are closed here: a current row, the current tab
+ * and the switch's choice do not read the accent (a focus ring may), a row under the pointer is
+ * `paper200` on a strip and `paper100` on the page, and a selected list row draws its outline and
+ * tick in the accent.
+ */
+const colourProblems = [];
+const hasDeclaration = (match, declaration) => rules.some((r) => match(r.selector) && r.decls.includes(declaration));
+/** A rule that spends the accent on something other than its focus ring. `accentSoft` is not the accent. */
+const accentOutsideFocus = (r) => !/:focus/.test(r.selector) && /--dag-color-accent(?![\w-])/.test(r.decls);
+for (const current of [
+  {
+    name: "the current sidebar row",
+    match: (s) => /(^|[,\s])\.dag-sidebar__row--on(?![\w-])/.test(s),
+    surface: "background: var(--dag-color-card)",
+  },
+  {
+    name: "the current place in the sidebar",
+    match: (s) => s.includes('.dag-sidebar__act[aria-current="page"]'),
+    surface: "background: var(--dag-color-card)",
+  },
+  {
+    name: "the current tab",
+    match: (s) => s.includes(".dag-doctabs__wrap--on .dag-doctabs__tab"),
+    surface: "background: var(--dag-color-paper)",
+  },
+]) {
+  const own = rules.filter((r) => current.match(r.selector));
+  if (!own.some((r) => r.decls.includes(current.surface)))
+    colourProblems.push(
+      `${current.name} is not drawn on ${current.surface.slice("background: ".length)}; where you are is grey and weight`,
+    );
+  if (!own.some((r) => r.decls.includes("font-weight: var(--dag-ui-weight-strong)")))
+    colourProblems.push(`${current.name} is not heavy`);
+  if (own.some(accentOutsideFocus)) colourProblems.push(`${current.name} reads the accent; the accent means act`);
+}
+if (!hasDeclaration((s) => /\.dag-switch:checked/.test(s), "background: var(--dag-color-paper200)"))
+  colourProblems.push("the switch's choice is not drawn on --dag-color-paper200");
+for (const r of rules)
+  if (/\.dag-switch:checked/.test(r.selector) && accentOutsideFocus(r))
+    colourProblems.push("the switch's choice reads the accent; it is where you are, not an act");
+for (const hover of [
+  {
+    name: "a row under the pointer in the sidebar",
+    match: (s) => s.includes(".dag-sidebar__row:hover"),
+    fill: "--dag-color-paper200",
+  },
+  { name: "a tab under the pointer", match: (s) => s.includes(".dag-doctabs__tab:hover"), fill: "--dag-color-paper200" },
+  { name: "a list row under the pointer", match: (s) => s.includes(".dag-listrow:hover"), fill: "--dag-color-paper100" },
+])
+  if (!hasDeclaration(hover.match, `background: var(${hover.fill})`))
+    colourProblems.push(`${hover.name} is not drawn on ${hover.fill}`);
+if (!hasDeclaration((s) => s.includes(".dag-listrow[data-current]"), "background: var(--dag-color-paper200)"))
+  colourProblems.push("a current list row is not drawn on --dag-color-paper200");
+if (!hasDeclaration((s) => s.includes(".dag-listrow[data-selected]"), "1px var(--dag-color-accent)"))
+  colourProblems.push("a selected list row's outline is not the accent, so selection and current share a means");
+if (!hasDeclaration((s) => s.includes(".dag-listrow__tick"), "color: var(--dag-color-accent)"))
+  colourProblems.push("a selected list row's tick is not the accent");
+
 /* ---- A task's row: three slots that keep their place, and heavy means needs you (#723) ---- */
 
 /*
@@ -606,6 +669,14 @@ if (searchProblems.length) {
   for (const p of searchProblems) console.error(`  ${p}`);
   process.exit(1);
 }
+if (colourProblems.length) {
+  console.error(`${colourProblems.length} colour role problem(s):\n`);
+  for (const p of colourProblems) console.error(`  ${p}`);
+  console.error(
+    "\nThe accent means act; current is grey and weight (DESIGN.md, *Colour roles* and *The map from each surface to its role*).",
+  );
+  process.exit(1);
+}
 if (rowProblems.length) {
   console.error(`${rowProblems.length} list row problem(s): a state told by hue, a name struck through, a slot or a weight:\n`);
   for (const p of rowProblems) console.error(`  ${p}`);
@@ -692,5 +763,5 @@ if (monthProblems.length) {
   process.exit(1);
 }
 console.log(
-  `ok: DESIGN.md names ${named.size} variable(s) and ${spans.length} code span(s), all present in ${themeNames.length} theme(s) and the source; a list row's ${LIST_ROW_STATES.length} states are each more than a colour; find and run is three groups and a last row, in list rows; Search is a page whose results are list rows; ${HEADER_PAGES.length} pages are on the one header, and no view option is called anything but Display; ${COLUMN_READERS.length} pages read the one reading column; a task's row keeps its ${TASK_SLOTS.length} slots and is heavy only where it needs you; the calendar is Day, Week and Month with the plan at the side, its Hours are fitted to the window and never scroll, and a month holds what is fixed; This week keeps its ${WEEK_BANDS.length} bands, its ${WEEK_ANSWERS.length} answers and a count told by length; the page keeps its floor and the shell reads one rule for what gives way; ${DETAILS_PARTS.length} parts of Details are property lines, and Settings holds no document's properties; the keys every page shares, F6's regions and Escape's order are DESIGN.md's`,
+  `ok: DESIGN.md names ${named.size} variable(s) and ${spans.length} code span(s), all present in ${themeNames.length} theme(s) and the source; a list row's ${LIST_ROW_STATES.length} states are each more than a colour; the accent means act and the four surfaces' current, hover and selected states read their roles; find and run is three groups and a last row, in list rows; Search is a page whose results are list rows; ${HEADER_PAGES.length} pages are on the one header, and no view option is called anything but Display; ${COLUMN_READERS.length} pages read the one reading column; a task's row keeps its ${TASK_SLOTS.length} slots and is heavy only where it needs you; the calendar is Day, Week and Month with the plan at the side, its Hours are fitted to the window and never scroll, and a month holds what is fixed; This week keeps its ${WEEK_BANDS.length} bands, its ${WEEK_ANSWERS.length} answers and a count told by length; the page keeps its floor and the shell reads one rule for what gives way; ${DETAILS_PARTS.length} parts of Details are property lines, and Settings holds no document's properties; the keys every page shares, F6's regions and Escape's order are DESIGN.md's`,
 );

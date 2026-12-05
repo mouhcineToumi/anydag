@@ -48,17 +48,17 @@ text sits somewhere new.
 | Job | Token | Notes |
 |---|---|---|
 | The page behind everything | `--dag-color-paper` | The board's ground, and the chrome's ground too. |
-| A raised surface: a card, a menu, a dialog, a toast, an input | `--dag-color-card` | White in the light themes. |
-| A recessed strip: the sidebar, a settings nav, a hover fill | `--dag-color-paper100` | The surface container: the sidebar's rows sit on it. |
-| A pressed or selected fill one step deeper; hover on `paper100` | `--dag-color-paper200` | `dag-icon--on` and a sidebar row's hover. |
+| A raised surface: a card, a menu, a dialog, a toast, an input | `--dag-color-card` | White in the light themes. The current row on a strip comes forward to it. |
+| A recessed strip: the sidebar, a settings nav, a hover fill | `--dag-color-paper100` | The surface container: the sidebar's rows sit on it, and a row under the pointer on the page wears it. |
+| A pressed or selected fill one step deeper; hover on `paper100` | `--dag-color-paper200` | `dag-icon--on`, a row under the pointer on a strip, and the switch's choice. |
 | Text you must read | `--dag-color-ink` | Titles, values, a selected row. |
 | Secondary text, and every icon at rest | `--dag-color-slate` | Hints, descriptions, a button's glyph, quiet buttons. |
 | Never text: a disabled control, a separator, a decorative glyph | `--dag-color-muted` | **Below 4.5:1 everywhere**, see below. `check:literals` refuses it as text in `chrome.css`; what keeps it is listed with its reason in `scripts/chrome-muted-allowlist.json` (#202). |
 | Borders of controls and surfaces | `--dag-color-outline` | A secondary button, a field, a card. |
 | Dividers inside a surface | `--dag-color-outlineSoft` | Between rows and sections. |
 | A border on hover | `--dag-color-mutedBorder` | A field or secondary button under the pointer. |
-| The one accent: primary action, focus, current item, a link | `--dag-color-accent` | Text, a fill, a focus ring, a selected border. |
-| The accent's tint: the current row, a drop target | `--dag-color-accentSoft` | **Never put `accent` text on it.** Put `ink` on it. |
+| The one accent: the primary action, the focus ring, a selection, a drop target, a link | `--dag-color-accent` | Text, a fill, a focus ring, a selected row's outline and tick. |
+| The accent's tint: a selected row, a drop target | `--dag-color-accentSoft` | **Never put `accent` text on it.** Put `ink` on it. |
 | Danger: a destructive action, a failure | `--dag-color-dangerText` (words), `--dag-color-danger` (fill), `--dag-color-dangerSoft` (ground), `--dag-color-dangerBorder` | `dag-button--danger`, a toast with `tone="danger"`. |
 | Warning | `--dag-color-warningText`, `--dag-color-warning`, `--dag-color-warningSoft` | |
 | Success | `--dag-color-successText`, `--dag-color-success`, `--dag-color-successSoft`, `--dag-color-successBorder` | |
@@ -69,11 +69,17 @@ Rules that follow from these roles:
 
 - **Words in a role colour use its `…Text` token**, not the bare one: `dangerText`, not `danger`.
   The bare token is for fills, borders and glyphs.
+- **The accent has one job: what can be acted on and what the keyboard is on** (#683, decisions 7.0
+  and 7.1). It is on the primary action, the focus ring, a selected row's outline, tick and tint, a
+  drop target and a link, and nowhere else. **Where you are is grey and weight**: the current row on
+  a strip is `card` with the heavy weight, the current tab is `paper` so it joins the page, and the
+  switch's choice is `paper200`. **Current is grey and weight; selected is accent.** The map from
+  each surface to its role is [below](#the-map-from-each-surface-to-its-role).
 - **`accent` on `accentSoft` is forbidden.** It measured 4.0:1 in Paper before #204. It clears the
   floor since #684 (4.83 in Paper, 5.27 in Paper Dark, 14.50 in Neutral and 12.04 in Neutral Dark),
-  and the rule stands: the current sidebar row is `ink` on `accentSoft` (`.dag-sidebar__row--on`).
-  In the two Neutrals the accent is ink, so the pair is ink on a grey and passes; the rule is kept
-  rather than relied on.
+  and the rule stands: a selected row is `ink` on `accentSoft` (`.dag-listrow[data-selected]`,
+  `.dag-sidebar__line[aria-selected="true"] > .dag-sidebar__row`). In the two Neutrals the accent is
+  ink, so the pair is ink on a grey and passes; the rule is kept rather than relied on.
 - **`muted` is never used for text in the chrome** (#202). Counts, timestamps, hints and
   placeholders are `slate`; Settings paints its placeholders and units in `slate` too (`[data-dag-settings] .dag-textfield`), and
   `e2e/settings-contrast.spec.ts` measures every text node in every Settings tab in every theme
@@ -89,6 +95,23 @@ Rules that follow from these roles:
   dark, with `card` text; the focus ring, a selected row's outline and tick, and a link's underline
   are ink. Danger, warning and success keep their colours and are the only hues in the window, and a
   diagram's kind is told by shade, size and label rather than by colour.
+
+### The map from each surface to its role
+
+The four surfaces #683 names, and what each of their states wears. A hue is added to a state's
+words, weight, outline or tick and never replaces them, so every one still reads in greyscale and
+Neutral reads as Paper.
+
+| Surface | Current | Under the pointer | Selected |
+|---|---|---|---|
+| A list row on the page (`dag-listrow`) | `paper200` and the heavy weight on its name | `paper100` | `accentSoft`, a 1px `accent` outline inside the row, and an `accent` tick in its gutter |
+| A row on a strip, the sidebar (`dag-sidebar__row`, a place's `dag-sidebar__act`) | `card` and the heavy weight | `paper200` | `accentSoft` with a 1px `accent` hairline (`.dag-sidebar__line`) |
+| A tab on the window row (`dag-doctabs__tab`) | `paper`, joined to the page, and the heavy weight | `paper200` | — |
+| The switch's choice (`dag-switch`) | `paper200` with the knob at the right | — | — |
+
+`npm run check:design` holds the map: no rule for a current row, a current tab or the switch reads
+`--dag-color-accent`, a row under the pointer on a strip is `paper200` and on the page `paper100`,
+and a selected list row draws its outline and its tick in the accent.
 
 ### Contrast, measured
 
@@ -135,7 +158,7 @@ The `accent` pairs are given to two decimals, since several sit close to the flo
 | `dangerBorder` | 1.8 | 1.8 | 1.8 | 2.2 |
 | `outline` (a control's border) | 1.4 | 1.4 | 1.4 | 1.4 |
 | `mutedBorder` | 1.4 | 1.3 | 1.4 | 1.6 |
-| `accentSoft` (the current row's tint) | 1.2 | 1.0 | 1.3 | 1.2 |
+| `accentSoft` (a selected row's tint) | 1.2 | 1.0 | 1.3 | 1.2 |
 | `paper100` (a recessed strip) | 1.1 | 1.2 | 1.1 | 1.2 |
 
 What the numbers say:
@@ -290,7 +313,7 @@ overdue date); none of them depends on it.
 |---|---|---|
 | Under the pointer | `:hover` | The lightest fill, `paper100` |
 | Current | `current`, which is `data-current` and `aria-current` | A darker fill, `paper200`, and the heavy weight |
-| Selected, as one of several | `selected` (`data-selected`) | A fill, a 1px outline inside the row, and a tick (`data-dag-listrow-tick`) in the row's gutter |
+| Selected, as one of several | `selected` (`data-selected`) | An `accentSoft` fill, a 1px `accent` outline inside the row, and an `accent` tick (`data-dag-listrow-tick`) in the row's gutter |
 | Focus | the row's main control, `dag-listrow__main`, has `:focus-visible` | The one ring (`--focus-ring-inset`), on the row, inside it; the row's other controls keep their own |
 | Needs you | `needs` (`data-needs`) | **Said in words** at the end, and those words heavy: *Overdue, Tue 1 Dec* (`DueLabel` with `said`), *Waiting for you*. The name stays regular |
 | Done | `done` (`data-done`) | The mark filled and the name quiet (`slate`). **No line through it** |
@@ -425,7 +448,7 @@ tooltip with the native one: use that when a control has to say a sentence rathe
 | State | Its means |
 |---|---|
 | A switch **off** | An outline track (`dag-switch`) with the knob at the left, in slate. |
-| A switch **on** | A filled track with the knob at the right, in the `card` colour. The input's box stays 32×18: off and on differ in fill and in the knob's place, so either survives greyscale, colour blindness and a printer. |
+| A switch **on** | A `paper200` track with the knob at the right, in the `card` colour. The input's box stays 32×18: off and on differ in fill and in the knob's place, so either survives greyscale, colour blindness and a printer. |
 | A check **off** | An outline box. |
 | A check **on** | A filled box with a tick. |
 | A field with **focus** | A **heavier border**, 2px of `ink`, in place of the ring — the field is the thing typed in, and the padding gives back the pixel the border takes so the 30px box and its words do not move. |
@@ -1034,8 +1057,9 @@ sheet. A chord is never typed into a label.
   - 12px inside a chip.
 - A glyph is `aria-hidden`. Its name is on the control (`IconButton`'s `aria-label`), never on the
   `<svg>`.
-- At rest a glyph is `slate`. It takes `ink` on hover, `accent` when it marks the current or
-  promoted thing (`dag-icon--accent`), and `dangerText` in a danger control.
+- At rest a glyph is `slate`. It takes `ink` on hover, `accent` when it marks an action the person
+  can take (`dag-icon--accent`: the dock's sparkle, Generate, Rewrite), and `dangerText` in a
+  danger control.
 - **An icon-only control is an `IconButton`**, so it has a name and a tooltip. A control that has to
   be understood at first sight gets words (a `Button` with an icon before them).
 - **A task's state is one mark of seven** (`TaskGlyph`, #716, drawn by #723), the same everywhere a

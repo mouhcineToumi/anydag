@@ -227,7 +227,7 @@
 }
 .dag-sidebar__line:hover > .dag-sidebar__tools,
 .dag-sidebar__line:focus-within > .dag-sidebar__tools { display: flex; }
-.dag-sidebar__line--on > .dag-sidebar__tools { display: flex; background: var(--dag-color-accentSoft); }
+.dag-sidebar__line--on > .dag-sidebar__tools { display: flex; background: var(--dag-color-card); }
 /* A place leaves the room its own ⋯ takes under a pointer, so the name ends in an ellipsis before
    the tool rather than under it — the file row's rule, for the same reason. */
 .dag-sidebar__line--place > .dag-sidebar__act { padding-right: 32px; }
@@ -416,10 +416,12 @@ html[data-dag-sidebar-drag] * { cursor: grabbing !important; }
   cursor: pointer;
 }
 .dag-sidebar__row > svg { flex: none; }
-/* The active item on the accent tint, and nothing else: a bar as well as a tint was saying it twice.
-   Ink rather than accent text, because accent on its own tint is the pair DESIGN.md forbids. */
-.dag-sidebar__row--on { color: var(--dag-color-ink); background: var(--dag-color-accentSoft); font-weight: var(--dag-ui-weight-strong); }
-.dag-sidebar__row--on:hover { background: var(--dag-color-accentSoft); }
+/* The open file comes forward to the raised surface (`card`, one step above the strip's
+   `paper100`) and the heavy weight: where you are is grey and weight, never the accent (#683,
+   decisions 7.0 and 7.1). It keeps its card ground under the pointer, so the current row is not
+   mistaken for one being hovered. */
+.dag-sidebar__row--on { color: var(--dag-color-ink); background: var(--dag-color-card); font-weight: var(--dag-ui-weight-strong); }
+.dag-sidebar__row--on:hover { background: var(--dag-color-card); }
 /* The open file's ⋯ is always shown, so its title ends in an ellipsis before it rather than under it.
    A favourite's star sits beside it, and the open row keeps room for both. */
 .dag-sidebar__line--on > .dag-sidebar__row { padding-right: 32px; }

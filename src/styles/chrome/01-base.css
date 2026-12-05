@@ -233,7 +233,9 @@
  * Off is an outline and on is a fill (#666, decision 5.0): the track's shape says which, before a
  * theme gives either a hue. The knob carries the second half — a quiet dot on the left when off, a
  * filled disc at the right when on — so the state survives greyscale, colour blindness and a
- * printer. The input's own box stays 32×18; the border is inside it.
+ * printer. The choice is `paper200`, the deeper grey, never the accent: the accent means act, and
+ * a setting is where you are (#683, decision 7.1). The input's own box stays 32×18; the border is
+ * inside it.
  */
 .dag-switch {
   appearance: none;
@@ -259,7 +261,7 @@
   border-radius: 50%;
   transition: transform var(--dag-ui-motion-base) var(--dag-ui-motion-ease);
 }
-.dag-switch:checked { background: var(--dag-color-accent); border-color: var(--dag-color-accent); }
+.dag-switch:checked { background: var(--dag-color-paper200); border-color: var(--dag-color-paper200); }
 .dag-switch:checked::before {
   background: var(--dag-color-card);
   box-shadow: var(--dag-ui-elevation-raised);

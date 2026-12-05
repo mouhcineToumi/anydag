@@ -670,12 +670,14 @@ test("a row's states are each told by their own means, not by hue: a tick, an ou
       const s = getComputedStyle(el);
       const title = getComputedStyle(el.querySelector("[data-dag-task-open]")!);
       const date = el.querySelector("[data-dag-task-slot=date] > *");
+      const tick = el.querySelector("[data-dag-listrow-tick]");
       return {
         shadow: s.boxShadow,
         fill: s.backgroundColor,
         weight: title.fontWeight,
         dateWeight: date ? getComputedStyle(date).fontWeight : "",
         line: title.textDecorationLine,
+        tick: tick ? getComputedStyle(tick).color : "",
       };
     });
   const rest = await look(a);
@@ -687,11 +689,22 @@ test("a row's states are each told by their own means, not by hue: a tick, an ou
   expect(Number(late.dateWeight)).toBeGreaterThan(Number(rest.dateWeight));
   expect(late.weight).toBe(rest.weight);
 
-  /* Selected as one of several: a tick, a fill and an outline, with nothing else changed. */
+  /* Selected as one of several: a tick, a fill and an outline, with nothing else changed. Current
+     is grey and weight; selected is the accent (#683), so the outline and the tick wear it. */
+  const accent = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--dag-color-accent)";
+    document.body.append(probe);
+    const value = getComputedStyle(probe).color;
+    probe.remove();
+    return value;
+  });
   await page.locator(`[data-dag-task-open="${a}"]`).click({ modifiers: ["Control"] });
   await expect(row(a).locator("[data-dag-listrow-tick]")).toBeVisible();
   const picked = await look(a);
   expect(picked.shadow).not.toBe("none");
+  expect(picked.shadow).toContain(accent);
+  expect(picked.tick).toBe(accent);
   expect(picked.fill).not.toBe(rest.fill);
 
   /* Focus from the keyboard: the one ring, on the row, inside it — and the selection still shows. */

@@ -71,13 +71,17 @@ button.dag-task-pri:focus-visible { box-shadow: var(--focus-ring); }
   min-width: 18px;
   padding: 0 6px;
   font-size: var(--chrome-text-xs);
+  font-weight: var(--dag-ui-weight-regular);
   line-height: 18px;
   text-align: center;
   color: var(--dag-color-slate);
   background: var(--dag-color-paper200);
   border-radius: var(--dag-ui-radius-pill);
 }
-.dag-sidebar__act[aria-current="page"] { color: var(--dag-color-ink); background: var(--dag-color-paper200); }
+/* The current place is a current row on the strip: the raised surface and the heavy weight, never
+   the accent (#683, decisions 7.0 and 7.1). The hover in `03-sidebar.css` is `paper200`; this rule
+   comes later at the same specificity, so the current row keeps its card under the pointer. */
+.dag-sidebar__act[aria-current="page"] { color: var(--dag-color-ink); background: var(--dag-color-card); font-weight: var(--dag-ui-weight-strong); }
 
 
 /* The bar at the top of a task's own page: its status, its date, and the way back to a note. */
