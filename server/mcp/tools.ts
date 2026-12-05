@@ -32,6 +32,7 @@ import {
 import { type RelationFacts, relationFacts } from "../../src/note/relations";
 import { tagKey, tagsOf } from "../../src/note/tags";
 import {
+  landingOf,
   PRIORITIES,
   STATES,
   dueOf,
@@ -614,6 +615,10 @@ async function docTitle(kit: Kit, kind: string, name: string, title: string, fol
   const got = await kit.api("POST", "/__board/retitle", { vault: v, body: { name, kind, title, follow } });
   return { ...got, url: await kit.url(got.name, kind, v) };
 }
+
+/** Where a task made in `project` lands, unless a state was sent (T4.0): its Backlog, else Inbox. */
+const taskLandingState = (project: string | undefined, asked: TaskState | undefined): TaskState =>
+  asked ?? landingOf({ ...(project !== undefined ? { project } : {}) }).state;
 
 /** The tools every text kind has, named `<kind>_…` and described for that kind. */
 function kindTools(
@@ -1253,13 +1258,13 @@ const taskTools: Tool[] = [
   tool({
     name: "task_create",
     description: withNote(
-      "Make a task: a note titled `title` that says `kind: task`, with the vault's next `number`, a `state` (`todo` unless given) and, if given, a `priority` (`urgent`, `high`, `medium` or `low`), a `due` date and a `start` date (`YYYY-MM-DD` each) and `who`, the agent it is handed to (left out, it is the person's). Its file is named after the title, in `folder` if given, else in the vault's tasks folder (`Tasks` unless Settings names another); where it is means nothing. `project` puts it in a project, by its name — a `project:` line — and `milestone` names one of that project's milestones. Its description is the note's body: write it with `note_write`. The answer says the number it was given, and `problem` says in words what is wrong with its project or milestone, if anything.",
+      "Make a task: a note titled `title` that says `kind: task`, with the vault's next `number` and, if given, a `state` and a `priority` (`urgent`, `high`, `medium` or `low`), a `due` date and a `start` date (`YYYY-MM-DD` each) and `who`, the agent it is handed to (left out, it is the person's). **A task lands where it was made**: made with a `project`, it is in that project's `backlog`; made from anywhere else, it is in `inbox` — send `state` to decide it now. Its file is named after the title, in `folder` if given, else in the vault's tasks folder (`Tasks` unless Settings names another); where it is means nothing. `project` puts it in a project, by its name — a `project:` line — and `milestone` names one of that project's milestones. Its description is the note's body: write it with `note_write`. The answer says the number it was given, and `problem` says in words what is wrong with its project or milestone, if anything.",
     ),
     write: true,
     input: {
       title: z.string(),
       folder: z.string().optional(),
-      state: z.enum(STATES).default("todo"),
+      state: z.enum(STATES).optional(),
       priority: z.enum(PRIORITIES).optional(),
       due: z.string().optional(),
       start: z.string().optional(),
@@ -1268,7 +1273,7 @@ const taskTools: Tool[] = [
       tags: tagsInput,
       vault,
     },
-    run: async ({ title, folder, state, priority, due, start, who, project, milestone, tags, vault: v }, kit) => {
+    run: async ({ title, folder, state: asked, priority, due, start, who, project, milestone, tags, vault: v }, kit) => {
       kit.needWrite("make a task");
       if (milestone !== undefined && project === undefined)
         throw new ToolError("`milestone` is one of a project's: send `project` too");
@@ -1276,6 +1281,7 @@ const taskTools: Tool[] = [
         if (day !== undefined && dueOf(day) === undefined) throw new ToolError(`\`${day}\` is not a date: write it YYYY-MM-DD`);
       if (who !== undefined && whoOf(who) === undefined)
         throw new ToolError("`who` names an agent: leave it out for the person's own");
+      const state = taskLandingState(project, asked);
       const lines = {
         kind: "task" as const,
         state,

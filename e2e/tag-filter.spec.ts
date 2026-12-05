@@ -147,12 +147,12 @@ test("a task typed in while a tag is showing carries it", async ({ page }, info)
   /* Made in the vault's Tasks folder (#716). */
   const file = path.join(BOARDS, "Tasks", `${title}.md`);
   made.push(file);
-  const box = page.locator('[data-dag-task-add="todo"]');
+  const box = page.locator('[data-dag-task-add="inbox"]');
   await box.fill(title);
   await box.press("Enter");
   await expect
     .poll(() => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : ""))
-    .toMatch(new RegExp(`^---\\nkind: task\\nnumber: \\d+\\nstate: todo\\ntags: \\[${ops}\\]\\nid: [0-9a-z]{10}\\n---\\n$`));
+    .toMatch(new RegExp(`^---\\nkind: task\\nnumber: \\d+\\nstate: inbox\\ntags: \\[${ops}\\]\\nid: [0-9a-z]{10}\\n---\\n$`));
   await expect(box).toHaveValue("");
   /* It is in view: the page shows that tag, and the words filter is what hides it. */
   await filterTasks(page, title);

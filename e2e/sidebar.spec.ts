@@ -589,6 +589,25 @@ test("the sidebar has four kinds, in this order, divided by labels and space", a
   await expect(tools.locator("[data-dag-sidebar-new]")).toBeVisible();
 });
 
+test("Inbox is a row under Tasks, with how many wait there, and opens its place", async ({ page }) => {
+  fs.writeFileSync(
+    path.join(BOARDS, `${folder}/ask.note.md`),
+    '---\ntitle: "Ask Sara about the venue"\nkind: task\nstate: inbox\n---\n',
+  );
+  await fresh(page);
+  const inbox = page.locator("[data-dag-sidebar-inbox]");
+  await expect(inbox).toBeVisible();
+  await expect(inbox).toContainText("Inbox");
+  const count = page.locator("[data-dag-sidebar-inbox-open]");
+  await expect(count).toBeVisible();
+  const n = Number(await count.textContent());
+  expect(n).toBeGreaterThan(0);
+  await inbox.click();
+  await expect(page).toHaveURL(/tasks=inbox/);
+  await expect(page.locator('[data-dag-tasks="inbox"]')).toBeVisible();
+  await expect(inbox).toHaveAttribute("aria-current", "page");
+});
+
 test("a place is put away from its menu, still opens from find and run, and Settings brings it back", async ({ page }) => {
   await fresh(page);
   const tasks = page.locator('[data-dag-sidebar-place="tasks"]');

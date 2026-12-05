@@ -245,10 +245,10 @@ test("the New task row: N puts the caret in it, Enter makes the task and tints i
 }) => {
   const anchor = write("anchor", "Something to wait for", ["kind: task", "state: todo"]);
   await tasksPage(page, anchor);
-  const row = page.locator('[data-dag-task-add-row="todo"]');
-  const box = page.locator('[data-dag-task-add="todo"]');
+  const row = page.locator('[data-dag-task-add-row="inbox"]');
+  const box = page.locator('[data-dag-task-add="inbox"]');
   await expect(box).toHaveAttribute("placeholder", "New task");
-  await expect(box).toHaveAttribute("aria-label", "New task: type a title and press Enter");
+  await expect(box).toHaveAttribute("aria-label", "New task in Inbox: type a title and press Enter");
 
   /* The `+` is inside the row's label, so pressing it focuses the box it belongs to. */
   await row.locator("svg").click();
@@ -273,10 +273,10 @@ test("the New task row: N puts the caret in it, Enter makes the task and tints i
   await box.press("Enter");
   await expect
     .poll(() => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : ""))
-    .toMatch(/^---\nkind: task\nnumber: \d+\nstate: todo\nid: [0-9a-z]{10}\n---\n$/);
+    .toMatch(/^---\nkind: task\nnumber: \d+\nstate: inbox\nid: [0-9a-z]{10}\n---\n$/);
   await expect(box).toHaveValue("");
   await expect(box).toBeFocused();
-  await expect(page.locator(`[data-dag-tasks-group="todo"] [data-dag-task-row="Tasks/${leaf}"]`)).toBeVisible();
+  await expect(page.locator(`[data-dag-tasks-group="inbox"] [data-dag-task-row="Tasks/${leaf}"]`)).toBeVisible();
 
   /* Escape clears what is in the box and makes nothing. */
   const escaped = `escaped-${Date.now()}`;
@@ -315,7 +315,7 @@ test("the New task dialog makes a task with a description, keeps itself open for
         : "",
     )
     .toMatch(
-      /^---\nkind: task\nnumber: \d+\nstate: todo\npriority: high\nid: [0-9a-z]{10}\n---\nWhy it matters\.\n\n- \[ \] one step\n$/,
+      /^---\nkind: task\nnumber: \d+\nstate: inbox\npriority: high\nid: [0-9a-z]{10}\n---\nWhy it matters\.\n\n- \[ \] one step\n$/,
     );
   /* Kept open: the title and description are clean, the pills as they were. */
   await expect(title).toHaveValue("");
@@ -335,7 +335,7 @@ test("a refused create keeps the title, and the lock's pill is what says why", a
   const file = path.join(BOARDS, "Tasks", `${leaf}.md`);
   await lockFirst(page);
   await tasksPage(page, anchor);
-  const box = page.locator('[data-dag-task-add="todo"]');
+  const box = page.locator('[data-dag-task-add="inbox"]');
   await box.fill(leaf);
   await box.press("Enter");
 
@@ -352,7 +352,7 @@ test("a refused create keeps the title, and the lock's pill is what says why", a
   made.push(file);
   await box.focus();
   await box.press("Enter");
-  await expect.poll(() => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "")).toMatch(/\nstate: todo\n/);
+  await expect.poll(() => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "")).toMatch(/\nstate: inbox\n/);
   await expect(box).toHaveValue("");
 
   /* A server refusal says the server's reason, and the title stays to be changed and retried. */
@@ -366,7 +366,7 @@ test("a refused create keeps the title, and the lock's pill is what says why", a
   expected.push(/status of 400/);
   await box.fill("A refused title");
   await box.press("Enter");
-  const problem = page.locator('[data-dag-task-add-problem="todo"]');
+  const problem = page.locator('[data-dag-task-add-problem="inbox"]');
   await expect(problem).toContainText("The vault is read only.");
   await expect(box).toHaveValue("A refused title");
   await page.unroute(/\/__board\/create(?:\?|$)/);

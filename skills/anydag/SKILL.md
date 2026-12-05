@@ -494,7 +494,8 @@ whether a task is blocked are worked out, never written. **To change what a note
 task, an event or a project — use `turn_into {name, to}`** rather than editing the `kind:` line: it
 fills in what the new kind needs (a number, a state, a start) and turns a task's sub-tasks into a
 project's tasks when a task becomes a project. A new task goes in the vault's tasks folder (`Tasks` unless Settings names another)
-unless you name a folder. **Plan with a week and a day, not a date**: `week: 2026-W49` is the week a
+unless you name a folder, and `task_create` with no `state` gives it Inbox — or the project's `backlog`
+when it names a `project`. **Plan with a week and a day, not a date**: `week: 2026-W49` is the week a
 task is planned for (an ISO week label; in a vault whose weeks start on Sunday or Saturday, the week
 that holds that ISO week's Monday) and `day: 2026-12-04` a pick for today inside it — `task_plan`
 writes both, keeping the day inside the week, and takes a `state` with them. `due:` is a deadline,

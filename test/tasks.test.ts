@@ -6,6 +6,7 @@ import { splitNote } from "@/note/format";
 import { indexTexts } from "@/refs/extract";
 import {
   compareTasks,
+  landingOf,
   PRIORITIES,
   priorityOf,
   dueOf,
@@ -38,6 +39,16 @@ const FIXTURE = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "tas
 describe("reading a task", () => {
   it.each(FIXTURE.read.map((c) => [c.why, c] as const))("%s", (_, c) => {
     expect(taskOf(c.text) ?? null).toEqual(c.task);
+  });
+});
+
+describe("where a task lands", () => {
+  it("is Inbox from anywhere, Todo and the week in This week, and a project's Backlog in it (T4.0)", () => {
+    expect(landingOf({})).toEqual({ state: "inbox" });
+    expect(landingOf({ week: "2026-W49" })).toEqual({ state: "todo", week: "2026-W49" });
+    expect(landingOf({ project: "Launch" })).toEqual({ state: "backlog" });
+    /* This week is the place, even when the form also names a project: the page it is made on wins. */
+    expect(landingOf({ project: "Launch", week: "2026-W49" })).toEqual({ state: "todo", week: "2026-W49" });
   });
 });
 

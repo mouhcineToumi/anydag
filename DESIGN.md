@@ -330,6 +330,29 @@ refresh), in `TaskRow` (`src/ui/Tasks.tsx`):
   own, and no rule for a part of a task's row sets the strong weight unless it is a needs-you one
   (`data-needs`, `data-overdue`).
 
+### Inbox
+
+Inbox is a place of its own (#725, decisions T4.0 and T5.0), not a band on the Tasks page: the tasks
+in state Inbox, the one changed last first, with the page header's title *Inbox*, its count (*2 to
+decide*) and *New task* — and no views switch, Filter or Display.
+
+- **The row in hand offers four answers** — *This week*, *Todo*, *Backlog* and *Cancel* — where the
+  project and priority slots are, the date giving way when they show, under the pointer or the
+  keyboard (`dag-tasks__answers`, `data-dag-task-answers`, each a quiet `Button` with
+  `data-dag-task-answer`). Under 720px of page they show always, on a second line and a finger's
+  height, since a finger has no hover. No hue, no weight, and the keyboard's ring is the control's.
+- **An answer is one click, or the row's own key**: `W` is *This week*; `S` opens the state menu,
+  whose `2`, `3` and `7` are *Backlog*, *Todo* and *Cancelled*. Inbox adds no keys of its own
+  (T6.0). A state picked there that is not one of the four (*In progress*, *In review*, *Done*) keeps
+  the week.
+- **An answer is one write**: the state and the week go through `POST /__board/task/plan` together,
+  and the log takes one line for the click. The row stays where it was until its toast goes, and the
+  toast's Undo puts the state and the week back in one write; a refused write puts the row back.
+- **Empty, it is the one form for an empty state** (#665): a heading, one sentence, one action —
+  *Inbox is empty*, *A task caught from anywhere waits here until you decide what it is.*, *New
+  task* (`data-dag-inbox-empty`, `data-dag-inbox-new`), a secondary action under the header's one
+  filled *New task*.
+
 ### This week
 
 Where the Tasks module opens (#726, decisions T3.x, T5.0, T5.4 and T6.3 of the design refresh), in

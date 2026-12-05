@@ -164,6 +164,17 @@ describe("the app's words", () => {
     expect(taskLogWords(w("backlog", "2026-W48"), w("backlog"))).toEqual(["Taken out of the week of 23 Nov 2026"]);
   });
 
+  it("says an Inbox answer's state and week in one line, and its Undo too (#725)", () => {
+    const w = (state: string, week?: string) => ({
+      ...t(state)!,
+      ...(week ? { week } : {}),
+    });
+    expect(taskLogWords(w("inbox"), w("todo", "2026-W49"))).toEqual(["Inbox to Todo"]);
+    expect(taskLogWords(w("inbox"), w("backlog"))).toEqual(["Inbox to Backlog"]);
+    expect(taskLogWords(w("inbox"), w("cancelled"))).toEqual(["Inbox to Cancelled"]);
+    expect(taskLogWords(w("todo", "2026-W49"), w("inbox"))).toEqual(["Todo to Inbox"]);
+  });
+
   it("says a move between projects by the project's title", () => {
     const launch = { name: "launch/launch", title: "Launch" };
     const site = { name: "site/site", title: "Launch" };

@@ -61,10 +61,13 @@ the task's file, and a sidebar row dropped on the canvas places it.
   and Enter opens it.
 - **Who** is an agent's name, or none: the person's own. It is written as every YAML reads it back
   (`scalarOf`, the tags writer's rule).
-- **Where a new task goes.** A task made in no project goes in the vault's tasks folder, `Tasks`
-  unless Settings → Files names another (`dag:tasks-folder`, a vault preference the server reads for
-  `task_create`). The folder is made by the first task in it, never by opening the vault. A task's
-  folder means nothing: moving the file changes nothing about the task.
+- **Where a new task goes.** **A task lands where it was made** (T4.0, `landingOf` in
+  `src/note/task.ts`): made from anywhere, in Inbox; made in This week, in Todo and in that week
+  (`week:`); made in a project, in that project's Backlog. A task made in no project goes in the
+  vault's tasks folder, `Tasks` unless Settings → Files names another (`dag:tasks-folder`, a vault
+  preference the server reads for `task_create`). The folder is made by the first task in it, never
+  by opening the vault. A task's folder means nothing: moving the file changes nothing about the
+  task.
 - **A task written before #716** — a `status:` and no kind — is a plain note, or an event when its
   `start:` is a moment, until a person converts the vault (*Converting the old lines*, #722). The app
   never rewrites it.
@@ -180,13 +183,54 @@ Names claimed, grepped first: `dag-task-plan`, `data-dag-task-plan`, `data-dag-t
 `data-carried`, `data-dag-taskbar-week`, `data-dag-taskbar-day`, `data-dag-task-menu-week`,
 `data-dag-task-menu-day`, `data-dag-cal-as`.
 
+### Inbox (#725)
+
+**Inbox is a place of its own** (T4.0, T5.0), not a band inside the Tasks page: the tasks in state
+`inbox`, each waiting for one decision. The row in hand offers four answers — *This week*, *Todo*,
+*Backlog*, *Cancel* — and an empty Inbox says so in the one form for an empty state.
+
+- **The address is `?inbox=1`**, and `?tasks=1` stays the tracker. It is a page in the window's tabs
+  (`kindOf`, `tabLabel` and `identity` in `src/ui/tabs/model.ts`: kind `inbox`, label *Inbox*,
+  identity `inbox`), drawn by `TasksApp` with the page header's title *Inbox*, its count (*2 to
+  decide*) and *New task*, and no Open/Done/All switch, Filter or Display. **Its sidebar row and
+  live count are #724's** (T4.1's places under Tasks); until that lands the place is reached by its
+  address, a link, or the tab model. It is the one place the module opens that is not the tracker.
+- **The row in hand.** Under the pointer or the keyboard (`.dag-tasks__row:hover`,
+  `:focus-within`) the date slot gives way to the four answers, each a quiet 24px `Button`
+  (`dag-tasks__answer`, `data-dag-task-answer`). Under 720px of page they show always — a finger has
+  no hover — on a second line and 44px tall. Each is a real button, so the pointer and the keyboard
+  reach the same four, the focus ring is the control's, and no state is told by hue.
+- **What each writes.** *This week* sets `state: todo` and `week:` to the week that holds today;
+  *Todo*, *Backlog* and *Cancel* set the state and take a week (and a day) off, because a captured
+  task is not planned. The state is `POST /__board/task`, the row's own menu's writer; the week is
+  `POST /__board/task/plan` (#720). Both are recomputed over the text that beat it, as every write
+  is. **The row stays where it was until the toast goes**, and the toast's *Undo* puts the state
+  and the week back. A refused write puts the row back by itself.
+- **The keys are the row's, not the place's** (T6.0): `W` is *This week*, and `S` is the state menu,
+  whose `2`, `3` and `7` are *Backlog*, *Todo* and *Cancelled*. Inbox adds no page key of its own;
+  `J`, `K`, `Enter`, `Ctrl/Cmd+Enter`, `N`, `C` and the rest are the page's, as everywhere.
+  Picking any state that is not Inbox from that menu leaves the same way, with the same Undo.
+- **Empty**, it is the one form for an empty state (#665): *Inbox is empty*, one sentence — *A task
+  caught from anywhere waits here until you decide what it is.* — and one action, *New task*
+  (`StateForm`, `data-dag-inbox-empty`). It is not the vault's *No tasks yet*: the place is meant to
+  be empty, and says that without pretending nothing exists.
+- **All tasks keeps its Inbox band.** T4.0 says All tasks is every task grouped by state, and #723
+  put Inbox between Todo and Backlog; the place and the band are two views of the same tasks, and
+  nothing is moved out of either until the person decides. Nothing writes a line just for being in
+  Inbox.
+
+Names claimed, grepped first: `dag-tasks__answers`, `dag-tasks__answer`, `data-dag-task-answers`,
+`data-dag-task-answer`, `data-dag-inbox-empty`, `data-dag-inbox-new`, `data-dag-tasks="inbox"`, and
+the query key `inbox`.
+
 | Where | What it does with one |
 |---|---|
-| the sidebar | **Tasks** (with the open count) opens the Tasks module on *This week* (#726); **New task** makes `untitled` in the tasks folder with `kind: task` and `state: todo` and names it in its title; a task's row wears its state; a row's menu marks it done or reopens it, and *Turn into* a note, an event or a project |
+| the sidebar | **Tasks** (with the open count) opens the Tasks module on *This week* (#726), and **Inbox** under it opens the captured tasks with how many wait; **New task** makes `untitled` in the tasks folder with `kind: task` and `state: inbox` and names it in its title; a task's row wears its state; a row's menu marks it done or reopens it, and *Turn into* a note, an event or a project |
 | Home | **Due soon** lists the tasks that are not finished and due by the end of the coming week, off the same `/__board/list` answer; a row opens its note |
 | find and run | `#31` typed alone offers task 31, and Enter opens it; *no task is #31 in this vault* when none carries it |
 | *This week*, `?tasks=week` | where the module opens: the week in four bands, its count on the header, a carried row's three answers and Todo pulled beside it (*This week* below) |
-| the Tasks page, `?tasks=1` | one page header (#668): *Tasks*, the views — *Week* (to This week), *Open*, *Done*, *All* (All tasks), the last three each with its count — then the count (*13 open, 2 overdue*), **Filter**, **Display**, **New task** and More, over a list grouped by the seven states, what needs the person first (In review, In progress, Todo with the overdue task first, Inbox, Backlog), and on *All* Done and Cancelled folded to a heading that says how many it holds (#723), each by due date then priority, or a board of seven columns a card is dragged between — a card carries its priority, tags, project, check items and due date, and each column is in Display's order; **Filter** opens a card with the words field, a chip for each filter in use, *Add a filter*, *Clear all* and the tag; **Display** is a menu of *List* or *Board*, the order (a row that opens the Order menu) and, on the list, the grouping and the columns; the list's keys and a bar for the selected tasks (below); a row is the state mark (the checkbox), the number, the title, a parent's count of its sub-tasks and *Blocked by #29* (#718), its check items ticked of all, a page mark when it has a body and its tags, then three slots that keep their place — project, priority (a menu of the four and none), date: ink on the day, heavy red and *Overdue, Tue 1 Dec* in words once late, *Waiting for you* heavy for a task In review, plain when finished (#723); a **New task** row as the list's first line (`N` puts the caret in it) with pills for priority, project and due date — Enter makes the task and keeps the row open with the pills as they were, shift+Enter makes it and opens it, Tab walks the pills, Escape clears and leaves, a refusal says why and keeps the title, and the lock's notice answers while read only — and a `+` on each group heading that opens it with that group's status; a **New task dialog** (`C`, or the header's *New task*) with a title, a description, the four pills and *Keep this open for the next one*; the board keeps a box at the foot of each column |
+| the Tasks page, `?tasks=1` | one page header (#668): *Tasks*, the views — *Week* (to This week), *Open*, *Done*, *All* (All tasks), the last three each with its count — then the count (*13 open, 2 overdue*), **Filter**, **Display**, **New task** and More, over a list grouped by the seven states, what needs the person first (In review, In progress, Todo with the overdue task first, Inbox, Backlog), and on *All* Done and Cancelled folded to a heading that says how many it holds (#723), each by due date then priority, or a board of seven columns a card is dragged between — a card carries its priority, tags, project, check items and due date, and each column is in Display's order; **Filter** opens a card with the words field, a chip for each filter in use, *Add a filter*, *Clear all* and the tag; **Display** is a menu of *List* or *Board*, the order (a row that opens the Order menu) and, on the list, the grouping and the columns; the list's keys and a bar for the selected tasks (below); a row is the state mark (the checkbox), the number, the title, a parent's count of its sub-tasks and *Blocked by #29* (#718), its check items ticked of all, a page mark when it has a body and its tags, then three slots that keep their place — project, priority (a menu of the four and none), date: ink on the day, heavy red and *Overdue, Tue 1 Dec* in words once late, *Waiting for you* heavy for a task In review, plain when finished (#723); a **New task** row as the list's first line (`N` puts the caret in it) with pills for priority, project and due date — Enter makes the task and keeps the row open with the pills as they were, shift+Enter makes it and opens it, Tab walks the pills, Escape clears and leaves, a refusal says why and keeps the title, and the lock's notice answers while read only; **where it is made is where it lands** — Inbox from anywhere, a project's Backlog with a project filter on (T4.0) — and a `+` on each group heading that opens it with that group's status; a **New task dialog** (`C`, or the header's *New task*) with a title, a description, the four pills and *Keep this open for the next one*; the board keeps a box at the foot of each column |
+| Inbox, `?tasks=inbox` (or `?inbox=1`) | the place of its own (T4.0, T5.0): the page header says *Inbox* with how many there are (*2 to decide*) and *New task*, and draws no tabs, Filter or Display; the list is the tasks in state Inbox, the one changed last first; the row in hand offers *This week*, *Todo*, *Backlog* and *Cancel* — one click each, or `W` and `S` with `2`/`3`/`7` — each one `POST /__board/task/plan` of the state and the week, leaving the row where it was until the toast's *Undo* (one plan write too); empty, it is the one form for an empty state — *Inbox is empty*, one sentence, *New task* |
 | the task's own page | its state mark beside the title (the row's checkbox); its properties in a panel at the right — *Number* (`#31`), *Status* (the seven states), *Priority* and *Project* as the row's menus, *Who*, *Starts* and *Due* (with *7 days left* or *2 days late*), then *Check items* ticked of all and when it *Changed*, then the file's *Tags* and *Backlinks* — all of it its **Details** in the side panel, one property line each (#670, *Details* below), which the window row's *Details*, or a window too narrow for it, folds into one line of pills above the text; *2 of 13* and the arrows beside it step through the Tasks page's order; the top bar's `⋯` has *Turn into a note*, *an event* and *a project*, and a plain note's *Turn into a task* |
 | a board, or a note, embedding one | a card — state as a button, title, priority, due date — that writes the task's file; on a board, the one fixed-size card every placed document is, with a button that opens the task; read-only under `?view=1` and a snapshot |
 | `?view=1`, a snapshot, the PDF | the number, state, priority and date on a line above the text |
@@ -238,13 +282,16 @@ Twelve things are load-bearing:
   to press. A menu row's key picks it while the menu is open — `1`–`4`, and `0` for none.
   `POST /__board/task` takes `priority` (`null` takes it out), `task_create` and `task_set` take it
   (`"none"` takes it out), and `task_list` says it. *Turn into a note* leaves it in the file, unread.
-- **A new task is one create with every line in it** (#311). The New task row and the dialog both
-  build the text with `newTaskText` (`src/ui/NewTask.tsx`) — the title, `kind:`, `state:`,
+- **A new task is one create with every line in it** (#311, T4.0). The New task row and the dialog
+  both build the text with `newTaskText` (`src/ui/NewTask.tsx`) — the title, `kind:`, `state:`,
   `priority:` and `due:` through `withTask`, the description as the body — and send one
   `POST /__board/create`, which adds the number in the same write, so a task is never made and then
-  written again. A project is a line, not a place (#719): the project pill writes `project:` into
-  the same text, and with a project filter on the pill starts on it; the file goes in the vault's
-  tasks folder either way. With
+  written again. **Its state is the place's** (`landingOf`): Inbox from anywhere, Todo and
+  `week: 2026-W49` in This week, a project's Backlog in a project — a group's `+` and the dialog's
+  status pill are explicit answers that win. A project is a line, not a place (#719): the project
+  pill writes `project:` into the same text, and with a project filter on the pill starts on it; the
+  file goes in the vault's tasks folder either way. The sidebar's **New task** and `task_create`
+  take the same landing: Inbox, or Backlog when a project is named. With
   a tag filter on, the task is made carrying that tag (`withTags` on the same text), so it stays in
   view. A pill is dashed while unset and solid once it says a value; its menu is the row's, with the same
   icons and keys. The task just made is tinted where it lands, for a moment, and scrolled into view.

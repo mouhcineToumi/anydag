@@ -6,6 +6,7 @@ import type { Spot } from "@/calendar/menu";
 import { withJoin } from "@/note/project";
 import { withTags } from "@/note/tags";
 import {
+  landingOf,
   PRIORITY_LABEL,
   STATE_LABEL,
   TASKS_FOLDER_DEFAULT,
@@ -50,13 +51,23 @@ export interface NewTaskDraft {
   tags?: readonly string[];
 }
 
-export const blankDraft = (project: string | null = null, state: TaskState = "todo"): NewTaskDraft => ({
-  title: "",
-  state,
-  priority: null,
-  project,
-  due: null,
-});
+/**
+ * A task being made in `project` (its note's name, else none), with an explicit `state` — a group's
+ * `+` or This week's Todo — and in `week` when the place is This week. **Where it is made is where it
+ * lands** (T4.0): in This week Todo and in that week, in a project its Backlog, and anywhere else
+ * Inbox (`landingOf`). A week is written only for a state that is planned (not Inbox or Backlog).
+ */
+export const blankDraft = (project: string | null = null, state?: TaskState, week?: string): NewTaskDraft => {
+  const landing = landingOf({ ...(project ? { project } : {}), ...(week ? { week } : {}) });
+  return {
+    title: "",
+    state: state ?? landing.state,
+    priority: null,
+    project,
+    due: null,
+    ...(landing.week ? { week: landing.week } : {}),
+  };
+};
 
 /**
  * The text a new task's file starts as: its title, its lines, and the description under them. The

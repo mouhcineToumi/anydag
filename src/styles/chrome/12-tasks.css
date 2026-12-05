@@ -730,8 +730,10 @@ button.dag-task-pri:focus-visible { box-shadow: var(--focus-ring); }
 @media (max-width: 719px) {
   .dag-tasks__find { min-height: 40px; }
   .dag-tasks__filter { font-size: var(--chrome-text-lg); }
-  /* The header's line has a phone's width: the count is said by the tabs' numbers there. */
+  /* The header's line has a phone's width: the count is said by the tabs' numbers there — and Inbox
+     has no tabs, so its one count stays. */
   .dag-toolbar .dag-tasks__count { display: none; }
+  .dag-toolbar .dag-tasks__count--inbox { display: inline; }
 }
 /* The quiet buttons — the header's Display, the Filter card's *Add a filter* — and a field in use as
    a chip (#311): the chip opens the field's values, its × clears it. */
@@ -927,6 +929,31 @@ button.dag-tasks__pri:focus-visible { box-shadow: var(--focus-ring); }
 .dag-tasks__row:focus-within .dag-tasks__pri[data-dag-task-priority="none"] .dag-task-priority { visibility: visible; }
 /* *Waiting for you* (T6.2): the work came back; ink, and heavy with the row's `needs`. */
 .dag-tasks__waiting { font-size: var(--chrome-text-sm); color: var(--dag-color-ink); }
+/* Inbox (T4.0, T5.0): the row in hand offers four answers — this week, Todo, Backlog, Cancel — in
+   place of its date. They show under the pointer or the keyboard, so the row at rest keeps its
+   date; under 720px of page they always show, on a second line, since a finger has no hover. */
+.dag-tasks[data-dag-tasks="inbox"] .dag-tasks__answers { display: none; flex: none; align-items: center; gap: var(--dag-ui-space-1); white-space: nowrap; }
+/* A row with answers — not a locked one, which has none and keeps its date. */
+.dag-tasks[data-dag-tasks="inbox"] .dag-tasks__row:has(.dag-tasks__answers):hover .dag-tasks__answers,
+.dag-tasks[data-dag-tasks="inbox"] .dag-tasks__row:has(.dag-tasks__answers):focus-within .dag-tasks__answers { display: flex; }
+.dag-tasks[data-dag-tasks="inbox"] .dag-tasks__row:has(.dag-tasks__answers):hover .dag-tasks__slot--date,
+.dag-tasks[data-dag-tasks="inbox"] .dag-tasks__row:has(.dag-tasks__answers):focus-within .dag-tasks__slot--date { display: none; }
+@container dag-tasks (max-width: 719px) {
+  .dag-tasks[data-dag-tasks="inbox"] .dag-tasks__row:has(.dag-tasks__answers) {
+    flex-wrap: wrap;
+    row-gap: var(--dag-ui-space-1);
+    padding-block: var(--dag-ui-space-1);
+  }
+  .dag-tasks[data-dag-tasks="inbox"] .dag-tasks__row:has(.dag-tasks__answers) .dag-listrow__facts {
+    flex: 1 0 100%;
+    order: 1;
+    justify-content: flex-start;
+    padding-inline-start: calc(var(--dag-ui-control-sm) + var(--dag-ui-space-2));
+  }
+  .dag-tasks[data-dag-tasks="inbox"] .dag-tasks__answers { display: flex; }
+  .dag-tasks[data-dag-tasks="inbox"] .dag-tasks__row:has(.dag-tasks__answers) .dag-tasks__slot--date { display: none; }
+  .dag-tasks[data-dag-tasks="inbox"] .dag-tasks__answers .dag-button { min-height: var(--dag-ui-control-touch); }
+}
 .dag-tasks__items { display: inline-flex; align-items: center; gap: 6px; }
 /* The check items' bar, which the task's panel draws (`TaskPanel`). */
 .dag-tasks__bar-track { display: inline-block; width: 36px; height: 4px; overflow: hidden; background: var(--dag-color-paper200); border-radius: var(--dag-ui-radius-pill); }

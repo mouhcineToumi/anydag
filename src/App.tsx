@@ -133,6 +133,7 @@ import {
   SearchPage,
   Settings,
   TablePage,
+  InboxView,
   TasksView,
   ThisWeekView,
   TrashView,
@@ -658,6 +659,7 @@ export function App() {
   );
   /* The Tasks module opens on This week (#726, T4.0). */
   const openTasks = useCallback(() => visit({ ...pageQuery("board", null), tasks: TASKS_QUERY.week }), [visit]);
+  const openInbox = useCallback(() => visit({ ...pageQuery("board", null), tasks: TASKS_QUERY.inbox }), [visit]);
   const openCalendar = useCallback(() => visit({ ...pageQuery("board", null), calendar: "1" }), [visit]);
   /* An event's reminder, while the app is open (#737): its notification opens the calendar on the
      occurrence's day, and the event there takes the focus. */
@@ -874,8 +876,10 @@ export function App() {
         quiz={quiz}
         table={table}
         file={file}
-        tasksOpen={tasks}
+        tasksOpen={tasks && tasksPlaceOf(query) !== "inbox"}
         openTasks={openTasks}
+        inboxOpen={tasksPlaceOf(query) === "inbox"}
+        openInbox={openInbox}
         calendarOpen={calendar}
         openCalendar={openCalendar}
         graphOpen={graph}
@@ -1530,7 +1534,7 @@ function TasksApp({
   const locked = useLocked() && !snapshot;
   const [layout, setLayout] = useState<TasksLayout>(readLayout);
   const { openBrowser, cards } = usePageChrome({ query, setQuery, list, open });
-  const header = usePageHeader(snapshot, place === "week" ? "This week" : "Tasks", openBrowser);
+  const header = usePageHeader(snapshot, place === "week" ? "This week" : place === "inbox" ? "Inbox" : "Tasks", openBrowser);
 
   const chooseLayout = useCallback((next: TasksLayout) => {
     setLayout(next);
@@ -1560,6 +1564,8 @@ function TasksApp({
     <div className="dag-app dag-app--tasks" data-snapshot={snapshot ? "1" : undefined}>
       {place === "week" ? (
         <ThisWeekView {...both} onOpen={openTask} />
+      ) : place === "inbox" ? (
+        <InboxView {...both} onOpen={openTask} />
       ) : (
         <TasksView
           {...both}

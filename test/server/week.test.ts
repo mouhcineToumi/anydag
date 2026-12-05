@@ -91,6 +91,21 @@ describe("POST /__board/task/plan", () => {
     expect(logged("t.md")).toEqual([`Planned for ${weekSaid(week)}`, `Taken out of ${weekSaid(week)}`]);
   });
 
+  it("writes a state with the week in one write and one log line (#725)", async () => {
+    write(env.root, "t.md", "---\nkind: task\nnumber: 1\nstate: inbox\n---\n");
+    const week = thisWeek();
+    const got = (await ok(post("/__board/task/plan", { name: "t", state: "todo", week }))).task;
+    expect(got).toMatchObject({ state: "todo", week });
+    expect(readText(env.root, "t.md")).toContain(`state: todo\nweek: ${week}\n`);
+    /* The answer is one line: the state's, not a second *Planned for* for the same click. */
+    expect(logged("t.md")).toEqual(["Inbox to Todo"]);
+    /* The way back is one line too. */
+    const back = (await ok(post("/__board/task/plan", { name: "t", state: "inbox", week: null }))).task;
+    expect(back).toMatchObject({ state: "inbox" });
+    expect(back.week).toBeUndefined();
+    expect(logged("t.md")).toEqual(["Inbox to Todo", "Todo to Inbox"]);
+  });
+
   it("a day sets the week that holds it, by the person's week start; moving the week takes the day off", async () => {
     writePrefs(session, "app", { "dag:time-zone": "UTC", "dag:week-start": "0" });
     write(env.root, "t.md", "---\nkind: task\nstate: todo\n---\n");

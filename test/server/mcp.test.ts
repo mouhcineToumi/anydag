@@ -174,15 +174,30 @@ describe("documents", () => {
   it("task_create makes a task, task_set changes it, task_list finds it", async () => {
     const c = await connect();
     const t = (await call(c, "task_create", { title: "Ship it", due: "2026-12-01" })).data;
-    /* In the vault's tasks folder, with the vault's first number (#716). */
+    /* In the vault's tasks folder, with the vault's first number; made from anywhere, in Inbox (T4.0). */
     expect(t.name).toBe("Tasks/Ship it");
-    expect(t.task).toEqual({ state: "todo", number: 1, due: "2026-12-01" });
+    expect(t.task).toEqual({ state: "inbox", number: 1, due: "2026-12-01" });
     await call(c, "task_set", { name: t.name, state: "done" });
     const list = (await call(c, "task_list", { state: "done" })).data.tasks;
     expect(list).toEqual([expect.objectContaining({ name: t.name, number: 1, state: "done", due: "2026-12-01" })]);
     expect((await call(c, "task_list", { number: "#1" })).data.tasks.map((x: any) => x.name)).toEqual([t.name]);
     expect((await call(c, "task_list", { number: 2 })).data.tasks).toEqual([]);
     expect((await call(c, "task_list", { number: "one" })).error).toBeDefined();
+  });
+
+  it("task_create lands where it was made: Inbox from anywhere, a project's Backlog in it (T4.0)", async () => {
+    const c = await connect();
+    const project = (await call(c, "project_create", { title: "Launch" })).data;
+    expect(project.name).toBe("Tasks/Launch");
+    const inProject = (await call(c, "task_create", { title: "Write the copy", project: "Launch" })).data;
+    expect(inProject.task).toMatchObject({ state: "backlog" });
+    const text = (await call(c, "note_read", { name: inProject.name })).data.text as string;
+    expect(text).toContain("project: Launch");
+    const anywhere = (await call(c, "task_create", { title: "Call the printer" })).data;
+    expect(anywhere.task).toMatchObject({ state: "inbox" });
+    /* A state sent is the state written, whatever the place. */
+    const asked = (await call(c, "task_create", { title: "Send it", project: "Launch", state: "todo" })).data;
+    expect(asked.task).toMatchObject({ state: "todo" });
   });
 
   it("sets each of the seven states and reads it back, and hands a task to an agent (#716)", async () => {
@@ -274,7 +289,7 @@ describe("documents", () => {
   it("task_plan sets and clears a week and a day, task_week lists the week, task_list says both (#720)", async () => {
     writePrefs(session, "app", { "dag:time-zone": "UTC" });
     const c = await connect();
-    const t = (await call(c, "task_create", { title: "Plan it" })).data;
+    const t = (await call(c, "task_create", { title: "Plan it", state: "todo" })).data;
     const now = (await call(c, "task_week")).data;
     expect(now.week).toBe(now.this_week);
     const planned = (await call(c, "task_plan", { name: t.name, day: "today" })).data;
@@ -323,7 +338,7 @@ describe("documents", () => {
   it("task_create and task_set take a priority, task_list says it, and none takes the line out", async () => {
     const c = await connect();
     const t = (await call(c, "task_create", { title: "Fix the leak", priority: "urgent" })).data;
-    expect(t.task).toEqual({ state: "todo", number: 1, priority: "urgent" });
+    expect(t.task).toEqual({ state: "inbox", number: 1, priority: "urgent" });
     const text = async () => (await call(c, "note_read", { name: t.name })).data.text as string;
     expect(await text()).toContain("\npriority: urgent\n");
     let list = (await call(c, "task_list")).data.tasks;

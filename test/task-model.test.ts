@@ -114,14 +114,18 @@ describe("a task being made", () => {
   it("is one text with every line it was given, and the description under them", () => {
     const d = { ...blankDraft(), title: "  Ship it  ", priority: "high" as const, due: "2026-11-20" };
     expect(newTaskText(d, "Why.\n\n- [ ] a\n\n")).toBe(
-      '---\ntitle: "Ship it"\nkind: task\nstate: todo\npriority: high\ndue: 2026-11-20\n---\nWhy.\n\n- [ ] a\n',
+      '---\ntitle: "Ship it"\nkind: task\nstate: inbox\npriority: high\ndue: 2026-11-20\n---\nWhy.\n\n- [ ] a\n',
     );
     expect(newTaskText({ ...blankDraft(null, "in-progress"), title: "Quick" })).toBe(
       '---\ntitle: "Quick"\nkind: task\nstate: in-progress\n---\n',
     );
-    /* Its project is the line that names it. */
+    /* Made in This week: Todo, and the week it is planned for. */
+    expect(newTaskText({ ...blankDraft(null, undefined, "2026-W49"), title: "Quick" })).toBe(
+      '---\ntitle: "Quick"\nkind: task\nstate: todo\nweek: 2026-W49\n---\n',
+    );
+    /* Its project is the line that names it, and made there it is in its Backlog (T4.0). */
     expect(newTaskText({ ...blankDraft("launch/launch"), title: "Quick" }, "", "Launch: Q3")).toBe(
-      '---\ntitle: "Quick"\nkind: task\nstate: todo\nproject: "Launch: Q3"\n---\n',
+      '---\ntitle: "Quick"\nkind: task\nstate: backlog\nproject: "Launch: Q3"\n---\n',
     );
   });
 

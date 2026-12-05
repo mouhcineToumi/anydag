@@ -325,6 +325,8 @@ export function Shell({
   file,
   tasksOpen,
   openTasks,
+  inboxOpen = false,
+  openInbox,
   calendarOpen,
   openCalendar,
   graphOpen,
@@ -381,6 +383,9 @@ export function Shell({
   /** Whether the Tasks page is open, and the way to it — a page, not a file, so not `open`. */
   tasksOpen: boolean;
   openTasks(): void;
+  /** Whether Inbox, the Tasks module's place, is open, and the way to it. */
+  inboxOpen?: boolean;
+  openInbox?(): void;
   /** The same for the Calendar page. */
   calendarOpen: boolean;
   openCalendar(): void;
@@ -1169,6 +1174,11 @@ export function Shell({
               tasksOpen={tasksOpen}
               onTasks={() => {
                 openTasks();
+                dismiss();
+              }}
+              inboxOpen={inboxOpen}
+              onInbox={() => {
+                openInbox?.();
                 dismiss();
               }}
               calendarOpen={calendarOpen}

@@ -18,6 +18,7 @@ import { UNTITLED } from "../note/format";
 import type { PlanChange } from "../note/plan";
 import type { JoinChange, Joined, Project, ProjectChange } from "../note/project";
 import type { Task, TaskChange, TaskState } from "../note/task";
+import { landingOf } from "../note/task";
 import { blankTable } from "../table/write";
 
 /**
@@ -1043,7 +1044,7 @@ export const blankNoteText = (title: string = UNTITLED): string => `---\ntitle: 
  * like any other, that says `kind: task` and has a state (#716). The server gives it the vault's next
  * number in the same write that makes it. A column's own `+` starts it in that column.
  */
-export const blankTaskText = (state: TaskState = "todo", title: string = UNTITLED): string =>
+export const blankTaskText = (state: TaskState = landingOf({}).state, title: string = UNTITLED): string =>
   `---\ntitle: ${titleScalar(title)}\nkind: task\nstate: ${state}\n---\n`;
 
 /**

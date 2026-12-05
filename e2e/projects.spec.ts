@@ -164,15 +164,17 @@ test("Open tasks shows the tasks that name the project, wherever they are, and o
   /* Filtered to it, a row need not name the project it is in. */
   await expect(page.locator(`[data-dag-task-row="${inside}"] [data-dag-project-chip]`)).toHaveCount(0);
 
-  /* Typed in, it goes where every task goes, carrying the project's line. */
+  /* Typed in a project, it lands in its Backlog, carrying the project's line (T4.0). */
   const title = `Book ${info.testId}`;
   made.push(path.join(BOARDS, "Tasks", `${title}.md`));
-  const box = page.locator('[data-dag-task-add="todo"]');
+  const box = page.locator('[data-dag-task-add="backlog"]');
   await box.fill(title);
   await box.press("Enter");
   await expect
     .poll(() => (fs.existsSync(made[0]!) ? fs.readFileSync(made[0]!, "utf8") : ""))
-    .toMatch(new RegExp(`^---\\nkind: task\\nnumber: \\d+\\nstate: todo\\nproject: ${called}\\n(id: [0-9a-z]{10}\\n)?---\\n$`));
+    .toMatch(
+      new RegExp(`^---\\nkind: task\\nnumber: \\d+\\nstate: backlog\\nproject: ${called}\\n(id: [0-9a-z]{10}\\n)?---\\n$`),
+    );
   await expect(page.locator(`[data-dag-task-row="Tasks/${title}"]`)).toBeVisible();
 
   /* Every project: a row names its project with a chip, and one in none has none. */

@@ -380,6 +380,34 @@ export function toggledState(state: TaskState): TaskState {
 }
 
 /**
+ * The place a task is being made in (T4.0): the week, when it is This week; the project, when it is
+ * a project's page. Neither is a place a task is made from anywhere else.
+ */
+export interface TaskPlace {
+  /** The week the place is, `2026-W49`, when it is This week. */
+  week?: string;
+  /** The project the place is, by name, when it is a project. */
+  project?: string;
+}
+
+/** Where a task made in a place lands: its state, and — in This week — the week it is planned for. */
+export interface TaskLanding {
+  state: TaskState;
+  week?: string;
+}
+
+/**
+ * **A task lands where it was made** (T4.0). Made in This week, it is in Todo and in this week; made
+ * in a project, in that project's Backlog; made from anywhere else, in Inbox. The one rule, so the
+ * New task row, the dialog, the sidebar's New task and `task_create` cannot disagree.
+ */
+export function landingOf(place: TaskPlace): TaskLanding {
+  if (place.week) return { state: "todo", week: place.week };
+  if (place.project) return { state: "backlog" };
+  return { state: "inbox" };
+}
+
+/**
  * `change` with what making a note a task needs beside the kind: a note given `kind: "task"` that has
  * no state of its own lands in Inbox, written (T3.0); one that had a state — a task turned into a
  * note and back — keeps it, exactly as it was (T3.4).

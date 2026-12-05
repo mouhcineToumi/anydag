@@ -43,8 +43,33 @@ import { restoreFromTrash } from "./trashApi";
 const SETTLE_MS = 5000;
 
 /** A key a task page answers is bare, and never one typed into a field. */
-const isTyping = (t: EventTarget | null): boolean =>
+export const isTyping = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+
+/** The New task row's folder, and the moment a task just made is tinted where it landed. */
+export function useNewTaskDraft(
+  folder: string | undefined,
+  setDraft: (update: (draft: NewTaskDraft) => NewTaskDraft) => void,
+  fresh: string | null,
+  setFresh: (value: string | null) => void,
+): void {
+  useEffect(() => setDraft((d) => ({ ...d, folder })), [folder, setDraft]);
+  useEffect(() => {
+    if (!fresh) return;
+    const t = setTimeout(() => setFresh(null), 1600);
+    return () => clearTimeout(t);
+  }, [fresh, setFresh]);
+}
+
+/** A row's `⋯` or a key: the one-task menu a place opens at `at`. Read only, it is refused. */
+export function openRowMenu(
+  locked: boolean,
+  open: (menu: PropertyMenu) => void,
+): (row: Row, at: Spot, of?: "status" | "priority") => void {
+  return (row, at, of = "status") => {
+    if (!locked) open({ of, rows: [row], at });
+  };
+}
 
 export const leaf = (name: string) => name.slice(name.lastIndexOf("/") + 1);
 
@@ -114,6 +139,10 @@ interface Settling {
   title: string;
   was: Task;
   to: TaskState;
+  /** What the toast says it became: *This week* for a task sent there, else the state's name. */
+  said?: string;
+  /** The answer wrote the state and the week in one plan write, so its Undo puts both back in one. */
+  planned?: true;
 }
 
 /** A message at the foot of the window: what a change did, and its Undo. */
@@ -191,6 +220,21 @@ export function useTaskWrites(list: BoardTree) {
     [send, weekStart],
   );
 
+  /**
+   * One of Inbox's four answers (#725): the state and the week in a single plan write, and a row
+   * that stays where it was until its toast goes. *This week* sets the week; the other three clear it.
+   */
+  const answer = useCallback(
+    (row: Row, to: TaskState, week: string | null, said?: string) => {
+      const next = changedTask(row.task, { state: to, week }, today());
+      setSettling({ name: row.name, title: row.title, was: row.task, to, planned: true, ...(said ? { said } : {}) });
+      return send(row.name, next, () => planTask(row.name, { state: to, week })).then((got) => {
+        if (!got) setSettling((had) => (had?.name === row.name ? null : had));
+        return got;
+      });
+    },
+    [send],
+  );
   /* A click on the mark: done, or to do again — and the row stays put until the toast goes. */
   const onCheck = useCallback(
     (row: Row, to: TaskState) => {
@@ -250,6 +294,7 @@ export function useTaskWrites(list: BoardTree) {
     plan,
     toBacklog,
     replan,
+    answer,
     onCheck,
     changeAll,
     moveAll,
@@ -631,7 +676,9 @@ function TaskToasts({ writes, byName }: { writes: TaskWrites; byName: ReadonlyMa
     if (!settling) return;
     const row = byName.get(settling.name);
     setSettling(null);
-    if (row) writes.onChange(row, { state: settling.was.state });
+    if (!row) return;
+    if (settling.planned) void writes.replan(settling.name, settling.was);
+    else writes.onChange(row, { state: settling.was.state });
   };
   if (settling)
     return (
@@ -641,7 +688,7 @@ function TaskToasts({ writes, byName }: { writes: TaskWrites; byName: ReadonlyMa
         renew={settling}
         onTimeout={() => setSettling(null)}
         onDismiss={() => setSettling(null)}
-        title={`${STATE_LABEL[settling.to]}: ${settling.title}`}
+        title={`${settling.said ?? STATE_LABEL[settling.to]}: ${settling.title}`}
         data-dag-task-toast={settling.name}
         actions={
           <Button size="sm" data-dag-task-undo="" onClick={undo}>
@@ -649,7 +696,7 @@ function TaskToasts({ writes, byName }: { writes: TaskWrites; byName: ReadonlyMa
           </Button>
         }
       >
-        <ToastWords>{`${STATE_LABEL[settling.to]}: `}</ToastWords>
+        <ToastWords>{`${settling.said ?? STATE_LABEL[settling.to]}: `}</ToastWords>
         <ToastName text={settling.title} />
       </Toast>
     );
