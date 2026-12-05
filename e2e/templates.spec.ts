@@ -190,7 +190,7 @@ test("with no templates it says so, and writes the starters only when asked", as
   expect(read(`${folder}/Retro.md`)).not.toContain("{{");
 });
 
-test("the templates folder is set in Settings, under Files and images", async ({ page }) => {
+test("the templates folder is set in Settings, under Files", async ({ page }) => {
   await openAnchor(page);
   await openSettings(page, "vault-files");
   const field = page.locator("[data-dag-setting-templates]");

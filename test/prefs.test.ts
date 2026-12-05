@@ -36,6 +36,7 @@ import { SAVED_VIEW } from "@/ui/graph/saved";
 import { SAVED_TABS, WINDOW_SEEN } from "@/ui/tabs/saved";
 import { SECRET } from "@/vault/secret";
 import { LAST } from "@/vault/current";
+import { SYNC_WORK } from "@/sync/work";
 
 /**
  * The preference list, held closed.
@@ -198,6 +199,8 @@ describe("the preference list", () => {
       /* The other calendars turned off in the calendar's Display (#741): which calendars this machine
          reads is already this machine's, so hiding one is too. */
       CALENDAR_OUTSIDE_OFF,
+      /* A link on its way, written down for the page load a download causes (#678): this tab's alone. */
+      SYNC_WORK,
     ]);
     const loose = stored.filter((k) => !accounted.has(k));
     expect(loose, "a `dag:` key nothing accounts for — add it to PREF_KEYS, or to the note above").toEqual([]);

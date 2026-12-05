@@ -451,7 +451,7 @@ export async function link(
       );
     const v = remote === vault.id ? vault : await s.rekeyVault(vault.id, remote);
     keep(links, v, pairing, remote, vk);
-    const loop = await links.start(v);
+    const loop = await links.start(v, "upload");
     if (!loop) throw err(500, "the link was kept but its sync did not start");
     return { status: loop.status(), recovery: recoveryCode(rk), vault: v.id };
   }

@@ -275,8 +275,7 @@
 - **`typing()` counts a focused `BUTTON` and `SELECT`, so a dialog full of controls cannot use the
   window's Escape.** The chain in `useEditor` is skipped the moment focus lands on anything a person
   could be typing into, which is right and which means the settings card had to take focus and
-  handle its own Escape — stopping it, so the chain's order is still one order. The shortcut sheet
-  has the same shape and has always been closed by its scrim or its button.
+  handle its own Escape — stopping it, so the chain's order is still one order.
 - **A `--dag-*` custom property is a *theme token*, and `check-theme.mjs` reads the prefix
   literally.** The side panel's remembered width is `--sidepanel-w` for exactly that reason: no theme has
   an opinion about how wide somebody dragged it, and naming the editor panel's `--dag-inspector-w`

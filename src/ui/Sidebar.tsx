@@ -122,8 +122,9 @@ import {
 import { VaultSwitcher } from "./Vaults";
 import { drawn, offsetsOf, scrollFor, windowFor, type Window } from "./virtual";
 import { useTextSize } from "./textSize";
-import { statusTone, statusWords } from "@/sync/status";
+import { rowLine } from "@/sync/status";
 import { useSyncStatus } from "@/sync/useSyncStatus";
+import { useSyncWork } from "@/sync/work";
 import { installUpdate, updateWaiting, useUpdates } from "./updates";
 import { LOCK_HINT, lockedAffordance, refuseLocked, useLocked } from "@/settings/lock";
 import { useFeatures } from "@/features";
@@ -3122,26 +3123,29 @@ function NameBox({
  */
 /* The foot's three rows — sync, feedback, Settings — are the column's rows, as its places at the
    top are (`dag-sidebar__act`), not `Button`s. */
-/** A linked vault's sync status, one quiet row; nothing at all when it is not linked. */
+/** A linked vault's sync status, one quiet row — and a link in flight (`rowLine` in `sync/status.ts`). */
 function SyncRow({ onOpen }: { onOpen(): void }) {
   const status = useSyncStatus();
-  if (!status?.linked) return null;
-  const Mark = status.state === "syncing" ? RefreshCw : status.state === "idle" && !status.conflicts.length ? Cloud : CloudAlert;
-  const words = statusWords(status);
+  const line = rowLine(status, useSyncWork());
+  if (!line) return null;
+  const Mark = SYNC_MARK[line.mark];
   return (
     <button
       type="button"
       className="dag-sidebar__act dag-sync-row"
-      data-dag-sync-row={status.state}
-      data-tone={statusTone(status)}
-      title={`Sync: ${words}`}
+      data-dag-sync-row={line.state}
+      data-dag-sync-work={line.work}
+      data-tone={line.tone}
+      title={`Sync: ${line.words}`}
       onClick={onOpen}
     >
       <Mark {...ICON} aria-hidden="true" />
-      <span>{words}</span>
+      <span>{line.words}</span>
     </button>
   );
 }
+
+const SYNC_MARK = { busy: RefreshCw, cloud: Cloud, alert: CloudAlert } as const;
 
 /** Send feedback, above Settings: the card is the page's to draw (`feedback/FeedbackCard.tsx`). */
 function FeedbackRow({ onFeedback }: { onFeedback(): void }) {

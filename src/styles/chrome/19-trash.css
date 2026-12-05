@@ -160,4 +160,11 @@
 .dag-sync__conflicts { list-style: none; margin: 0; padding: 4px 16px 12px; display: flex; flex-direction: column; gap: 4px; font-size: var(--chrome-text-md); }
 .dag-sync__conflicts a { color: var(--dag-color-accent); overflow-wrap: anywhere; }
 .dag-sync__me { font-style: normal; color: var(--dag-color-slate); }
+/* A link on its way: steps in words, the current one heavy, with a bar under its count (#678). */
+.dag-sync__steps { margin: 0; padding: 8px 16px 8px 36px; font-size: var(--chrome-text-md); line-height: var(--dag-ui-leading-md); color: var(--dag-color-ink); }
+.dag-sync__steps > li { padding: 4px 0; font-variant-numeric: tabular-nums; }
+.dag-sync__steps > li[aria-current="step"] { font-weight: var(--dag-ui-weight-strong); }
+.dag-sync__done { color: var(--dag-color-slate); }
+.dag-sync__bar { display: block; height: 4px; margin-top: 8px; overflow: hidden; background: var(--dag-color-paper200); border-radius: var(--dag-ui-radius-pill); }
+.dag-sync__fill { display: block; height: 100%; background: var(--dag-color-accent); border-radius: var(--dag-ui-radius-pill); }
 

@@ -229,7 +229,7 @@ notes with a line, and nothing else about it is special.
 
 | Where | What it does |
 |---|---|
-| Settings → This vault → Files and images → *Templates folder* | the vault's `dag:templates`, relative to its root; empty is `Templates`, **used only when that folder exists** |
+| Settings → This vault → Files → *Templates folder* | the vault's `dag:templates`, relative to its root; empty is `Templates`, **used only when that folder exists** |
 | the sidebar | **New note from template…** in the New menu and in a folder's menu, which makes in that folder |
 | the Search page | a miss offers *New note “…” from template…*, the words typed being the title |
 | the leader key | `space m`, on a board and on every other page — refused while the app is locked, as every chord that makes something is |

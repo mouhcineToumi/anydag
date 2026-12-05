@@ -1,14 +1,10 @@
-import { Keyboard, X } from "lucide-react";
-
 import { BINDINGS, bindingOn, LEADER_LABEL } from "@/edit/bindings";
 import { useAi } from "@/settings/useAi";
 
-/** Lucide at one size and weight, stated once. */
-const ICON = { size: 16, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-
 /**
- * Every key the board answers to, on one card. `<leader> ?` opens it; Escape (handled by the
- * editor's key handler, so the two never race), the close button or a click on the scrim closes it.
+ * Every key the app answers to, in one list with **one home**: Settings → You → Keyboard shortcuts
+ * (#678). The board's `<leader> ?`, the dock's `⋯` → Shortcuts, find and run's *Keyboard shortcuts*
+ * and About's link all open Settings there; none of them draws a list of its own.
  *
  * **The Commands section is generated from `BINDINGS`, and the rest is written here.** That split
  * is the honest one: a leader binding is a row in a table three readers share, so printing it from
@@ -123,10 +119,7 @@ const SECTIONS: { title: string; rows: [string, string[]][] }[] = [
   },
 ];
 
-/**
- * The list itself, without the card around it: the board's sheet draws it, and so does the Settings
- * modal's Shortcuts tab — one list in two places, so the two cannot disagree about a key.
- */
+/** The list the Keyboard shortcuts pane draws. */
 export function ShortcutList() {
   const ai = useAi();
   /* A row is a binding's when its label is one: an AI feature that is off takes its row with it. */
@@ -174,22 +167,4 @@ function gesture(k: string): boolean {
 
 function keyName(k: string): string {
   return NAMED[k] ?? k;
-}
-
-export function Shortcuts({ onClose }: { onClose(): void }) {
-  return (
-    <div className="dag-shortcuts__scrim" data-dag-shortcuts="" onPointerDown={onClose}>
-      <section className="dag-shortcuts" role="dialog" aria-label="Keyboard shortcuts" onPointerDown={(e) => e.stopPropagation()}>
-        <header className="dag-shortcuts__head">
-          <Keyboard {...ICON} aria-hidden="true" />
-          <h2>Shortcuts</h2>
-          <span className="dag-toolbar__spacer" />
-          <button type="button" className="dag-icon" aria-label="Close" onClick={onClose}>
-            <X {...ICON} aria-hidden="true" />
-          </button>
-        </header>
-        <ShortcutList />
-      </section>
-    </div>
-  );
 }

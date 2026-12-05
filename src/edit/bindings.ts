@@ -22,7 +22,7 @@
  * is a dialog you have to ask for.
  *
  * This table is the source of truth for three readers — the chord handler in `useEditor`, the
- * which-key overlay, and the Shortcuts sheet — so a binding added here appears in all three or in
+ * which-key overlay, and Settings → Keyboard shortcuts — so a binding added here appears in all three or in
  * none. That is the drift `check:skill` exists to catch one layer out, applied to a key table.
  */
 
@@ -47,14 +47,14 @@ export type Binding = {
   /** The letter pressed after the leader, lower case. Compared against `e.key.toLowerCase()`. */
   key: string;
   command: Command;
-  /** What it does, in the sheet and in the overlay. */
+  /** What it does, in the list in Settings and in the overlay. */
   label: string;
 };
 
 /** The key that opens a chord, as `KeyboardEvent.code` — a physical key, so no layout can move it. */
 export const LEADER_CODE = "Space";
 
-/** What the sheet and the overlay call it. */
+/** What the list in Settings and the overlay call it. */
 export const LEADER_LABEL = "Space";
 
 /**
@@ -74,7 +74,7 @@ export const CHORD_MS = 3000;
  */
 export const WHICHKEY_MS = 400;
 
-/** In the order a person meets them, which is also the order the sheet prints. */
+/** In the order a person meets them, which is also the order the list prints. */
 export const BINDINGS: Binding[] = [
   { key: "n", command: "note", label: "A note under the pointer" },
   /* `m` for a *model* note: not `t`, which is tidy's, and the one making binding that is not a card on
@@ -97,12 +97,12 @@ export const BINDINGS: Binding[] = [
   { key: "h", command: "hand", label: "The hand tool" },
   /* `b` for brush: `p` is the prompt card's and was already taken when the pen wanted a key. */
   { key: "b", command: "pen", label: "The pen: draw freehand, and keep drawing until Escape" },
-  { key: "?", command: "help", label: "Every shortcut, on one sheet" },
+  { key: "?", command: "help", label: "Every keyboard shortcut, in Settings" },
 ];
 
 /**
  * The commands that belong to an AI feature, and which one (#296). A feature that is off takes its
- * chord with it: the key does nothing, and the overlay and the sheet do not list it.
+ * chord with it: the key does nothing, and neither the overlay nor Settings lists it.
  */
 export const AI_COMMAND: Readonly<Partial<Record<Command, AiSwitch>>> = {
   prompt: "prompts",
@@ -126,7 +126,7 @@ export function bindingFor(key: string, on: (feature: AiSwitch) => boolean = () 
  * How a chord is written on a control that runs the same command — `space T`.
  *
  * The dock is the fourth reader of this table, and the only one that speaks in the
- * imperative: the sheet and the overlay list what a chord *does*, while a tooltip says what a
+ * imperative: the list and the overlay say what a chord *does*, while a tooltip says what a
  * button does and what could have been pressed instead. The tooltip is the only
  * place a name lives — the labels are gone — so it is also the only thing making these keys
  * discoverable, which is precisely why it may not be a second copy of them.

@@ -30,7 +30,7 @@ export const LOCK_CHANGED = "dag:lock";
 /** Dispatched on `window` when something that writes was refused because the app is locked. */
 export const LOCK_REFUSED = "dag:lock-refused";
 
-/** The chord, for the pill's Unlock, the dock's Locked chip and the shortcut sheet: Obsidian's
+/** The chord, for the pill's Unlock, the dock's Locked chip and the shortcut list: Obsidian's
     ctrl+E is the note editor's inline code, so it is L, for lock. */
 export const LOCK_KEYS = "Ctrl+Shift+L";
 

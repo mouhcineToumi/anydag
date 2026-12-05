@@ -92,7 +92,7 @@ test("every input, select and button on every tab has a name", async ({ page }) 
   for (const tab of TABS) {
     await settingsTab(page, tab);
     /* A hidden control is not in the accessibility tree; what a person can reach is. A reference
-       tab may hold none at all — AI providers outside the desktop app is one line — so what is
+       tab may hold none at all — Providers outside the desktop app is one line — so what is
        checked is every control that is drawn. */
     const controls = page.locator("[data-dag-settings] :is(input, select, button):visible");
     const count = await controls.count();

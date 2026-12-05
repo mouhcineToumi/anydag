@@ -274,7 +274,7 @@ test("the arrow keys walk the tabs across every group, and the last tab is where
   await open(page);
   await page.keyboard.press("Control+Comma");
   await expect(dialog(page)).toBeVisible();
-  const selected = page.locator('[data-dag-settings] [role="tab"][aria-selected="true"]');
+  const selected = page.locator('[data-dag-settings-tab-button][aria-selected="true"]');
   /* Nothing remembered in a fresh browser: the first tab, with the focus on it. */
   await expect(selected).toHaveAttribute("data-dag-settings-tab-button", "appearance");
   await expect(selected).toBeFocused();
@@ -290,31 +290,35 @@ test("the arrow keys walk the tabs across every group, and the last tab is where
   await expect(selected).toHaveAttribute("data-dag-settings-tab-button", "quizzes");
   await expect(page.locator('[data-dag-settings-pane="quizzes"] [data-dag-setting-graduate]')).toBeVisible();
   await page.keyboard.press("ArrowDown");
+  /* The keyboard shortcuts are the person's, and the last of theirs (#678). */
+  await expect(selected).toHaveAttribute("data-dag-settings-tab-button", "shortcuts");
+  await expect(page.locator('[data-dag-settings-pane="shortcuts"] .dag-shortcuts__grid')).toBeVisible();
+  await page.keyboard.press("ArrowDown");
   await expect(selected).toHaveAttribute("data-dag-settings-tab-button", "providers");
   await page.keyboard.press("ArrowDown");
   /* The other calendars, this machine's too (#738). */
   await expect(selected).toHaveAttribute("data-dag-settings-tab-button", "calendars");
   await expect(page.locator('[data-dag-settings-pane="calendars"] [data-dag-calendars-address]')).toBeVisible();
   await page.keyboard.press("ArrowDown");
+  await expect(selected).toHaveAttribute("data-dag-settings-tab-button", "privacy");
+  await page.keyboard.press("ArrowDown");
+  await expect(selected).toHaveAttribute("data-dag-settings-tab-button", "about");
+  await expect(page.locator('[data-dag-settings-pane="about"] [data-dag-setting-version]')).toBeVisible();
+  await page.keyboard.press("ArrowDown");
   /* Out of This computer and into This vault, as though the heading were not there. */
   await expect(selected).toHaveAttribute("data-dag-settings-tab-button", "vault-general");
   await expect(selected).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(selected).toHaveAttribute("data-dag-settings-tab-button", "vault-files");
-  /* The vault's remaining tabs, then the foot: one walk in drawn order. A board's layout is not a
-     tab (#670): it is a property of the board, in its Details. */
-  await page.locator('[data-dag-settings-tab-button="agent-access"]').click();
-  await page.keyboard.press("ArrowDown");
-  await expect(selected).toHaveAttribute("data-dag-settings-tab-button", "privacy");
+  /* A board's layout is not a tab (#670): it is a property of the board, in its Details. */
   await expect(page.locator('[data-dag-settings-tab-button="board-layout"]')).toHaveCount(0);
+  /* This vault is the last group, and the walk wraps from its last tab to the first of all. */
   await page.keyboard.press("End");
-  /* The reference pages are tabs too, walked after the last group. */
-  await expect(selected).toHaveAttribute("data-dag-settings-tab-button", "about");
-  await expect(page.locator('[data-dag-settings-pane="about"] [data-dag-setting-version]')).toBeVisible();
+  await expect(selected).toHaveAttribute("data-dag-settings-tab-button", "agent-access");
   await page.keyboard.press("ArrowDown");
   await expect(selected).toHaveAttribute("data-dag-settings-tab-button", "appearance");
   await page.keyboard.press("ArrowUp");
-  await expect(selected).toHaveAttribute("data-dag-settings-tab-button", "about");
+  await expect(selected).toHaveAttribute("data-dag-settings-tab-button", "agent-access");
 
   await page.locator('[data-dag-settings-tab-button="ai"]').click();
   await page.keyboard.press("Escape");
@@ -338,16 +342,17 @@ test("every tab says which scope it belongs to, under a heading that says what i
     ["ai", "You"],
     ["calendar", "You"],
     ["quizzes", "You"],
+    ["shortcuts", "You"],
     ["providers", "This computer"],
+    ["calendars", "This computer"],
+    ["privacy", "This computer"],
+    ["about", "This computer"],
     ["vault-general", "This vault"],
     ["vault-files", "This vault"],
     ["tags", "This vault"],
     ["export", "This vault"],
     ["sync", "This vault"],
     ["agent-access", "This vault"],
-    ["privacy", "This computer"],
-    ["shortcuts", "You"],
-    ["about", "This computer"],
   ];
   for (const [tab, scope] of scopes) {
     await settingsTab(page, tab);
@@ -360,6 +365,10 @@ test("every tab says which scope it belongs to, under a heading that says what i
   await expect(page.locator('[data-dag-settings-group="vault"] .dag-settings-modal__note')).toContainText(
     "Another vault has its own.",
   );
+  /* Three groups, and every tab is in one: nothing is left at the foot (#678). */
+  await expect(page.locator("[data-dag-settings-group]")).toHaveCount(3);
+  await expect(page.locator("[data-dag-settings-tab-button]")).toHaveCount(scopes.length);
+  await expect(page.locator("[data-dag-settings-group] [data-dag-settings-tab-button]")).toHaveCount(scopes.length);
   /* No group for one document's properties (#670, decision 2.3): a board's are in its Details. */
   await expect(page.locator('[data-dag-settings-group="board"]')).toHaveCount(0);
 });

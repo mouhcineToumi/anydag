@@ -1,12 +1,23 @@
 import { Check as CheckIcon, Copy, Link2Off, RefreshCw, ShieldCheck } from "lucide-react";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Check, TextField } from "@/ui/controls";
 import { copyText } from "@/ui/clipboard";
-import { SyncError, syncDevices, syncLink, syncNow, syncPair, syncRemotes, syncRevoke, syncUnlink } from "@/sync/api";
-import { hrefForPath, passphraseProblem, plural, sameRecovery, statusTone, statusWords } from "@/sync/status";
+import { SyncError, syncDevices, syncNow, syncPair, syncRemotes, syncRevoke, syncUnlink } from "@/sync/api";
+import {
+  endedWords,
+  hrefForPath,
+  passphraseProblem,
+  plural,
+  sameRecovery,
+  statusTone,
+  statusWords,
+  workingWords,
+  type LinkMode,
+} from "@/sync/status";
 import type { SyncDevices, SyncRemote, SyncStatus } from "@/sync/types";
 import { adoptSyncStatus, useSyncStatus } from "@/sync/useSyncStatus";
+import { recoverySaved, startLink, useSyncWork, useWatchingWork, type SyncWork } from "@/sync/work";
 import { withVault } from "@/vault/current";
 import { refuseLocked, useLocked } from "../lock";
 
@@ -73,30 +84,108 @@ function Problem({ text }: { text: string | null }) {
  * Sync: pair this device with a server, link the vault to a remote, and
  * watch it. Every call is `/api/sync/*`; nothing here knows what a change is. **Locked, nothing that
  * pairs, links, unlinks or revokes is offered** — Sync now only reads, so it stays.
+ *
+ * **Linking is long work and is not this pane's** (#678): the forms hand it to `sync/work.ts`, which
+ * carries it on when Settings closes, and the pane draws it for as long as it is open. Pairing, *Sync
+ * now*, revoking and unlinking are a moment of work and stay here.
  */
 export function SyncPane() {
   const status = useSyncStatus();
   const locked = useLocked();
-  /* Held here, above the linked/unlinked split: an upload links the vault the moment it answers, and
-     the recovery code — shown once, kept nowhere — would go with the form that was showing it. */
-  const [recovery, setRecovery] = useState<string | null>(null);
+  const work = useSyncWork();
+  useWatchingWork();
   if (!status) return <Hint data-dag-sync-loading="">Looking…</Hint>;
-  if (recovery !== null) return <Recovery code={recovery} onDone={() => setRecovery(null)} />;
-  if (status.linked) return <Linked status={status} locked={locked} />;
-  return <Link status={status} locked={locked} onRecovery={setRecovery} />;
+  const running = work?.phase === "running" ? work : null;
+  /* Above the linked/unlinked split: an upload links the vault the moment it answers, and the
+     recovery code — shown once, kept nowhere — is shown until it has been typed back. */
+  if (!running && work?.recovery != null)
+    return <Recovery code={work.recovery} problem={work.problem === null ? null : failure(work)} onDone={recoverySaved} />;
+  if (!running && status.linked) return <Linked status={status} locked={locked} />;
+  return (
+    <>
+      {running ? <Working work={running} status={status} /> : null}
+      {/* Hidden rather than gone while the link runs, so a refused one finds the form as it was. */}
+      {status.linked ? null : (
+        <div hidden={running !== null}>
+          <Link status={status} locked={locked} problem={work?.phase === "failed" ? failure(work) : null} />
+        </div>
+      )}
+    </>
+  );
+}
+
+const failure = (work: SyncWork): string =>
+  endedWords({ mode: work.mode, linked: work.linked, problem: work.problem, owesCode: false, conflicts: 0 });
+
+const TITLE: Record<LinkMode, string> = {
+  upload: "Upload this vault",
+  download: "Download into this vault",
+  merge: "Merge onto the remote",
+};
+const CARRIES: Record<LinkMode, string> = {
+  upload: "You can close Settings. The upload carries on.",
+  download: "You can close Settings. The download carries on.",
+  merge: "You can close Settings. The merge carries on.",
+};
+
+/** A link on its way, as steps in words with a count (decision 5.0). */
+function Working({ work, status }: { work: SyncWork; status: SyncStatus }) {
+  const at = useRef<HTMLDivElement>(null);
+  const progress = status.progress;
+  const words = workingWords(work.mode, progress);
+  /* The button that started it is out of sight now, and the focus would fall to <body>, where the
+     modal's own key handler never hears Escape: hand it to the dialog. */
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const held = document.activeElement;
+      if (held && held !== document.body && held.getClientRects().length > 0) return;
+      at.current?.closest<HTMLElement>("[role='dialog']")?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return (
+    <div ref={at} data-dag-sync-working={work.mode}>
+      <Group title={TITLE[work.mode]} footer={<Hint data-dag-sync-carries="">{CARRIES[work.mode]}</Hint>}>
+        <ol className="dag-sync__steps">
+          <li>
+            Server address <span className="dag-sync__done">· done</span>
+          </li>
+          <li>
+            {work.key} <span className="dag-sync__done">· done</span>
+          </li>
+          <li aria-current="step">
+            <span data-dag-sync-step="">{words}</span>
+            {progress ? (
+              <span
+                className="dag-sync__bar"
+                role="progressbar"
+                aria-label={TITLE[work.mode]}
+                aria-valuemin={0}
+                aria-valuemax={progress.total}
+                aria-valuenow={progress.done}
+              >
+                <span className="dag-sync__fill" style={{ width: `${(100 * progress.done) / progress.total}%` }} />
+              </span>
+            ) : null}
+          </li>
+        </ol>
+      </Group>
+    </div>
+  );
 }
 
 // -- not linked ----------------------------------------------------------------------------------
 
-function Link({ status, locked, onRecovery }: { status: SyncStatus; locked: boolean; onRecovery(code: string): void }) {
+function Link({ status, locked, problem }: { status: SyncStatus; locked: boolean; problem: string | null }) {
   const [paired, setPaired] = useState(status.server !== null);
   return (
     <>
       <Group title="Server">
         <PairForm status={status} locked={locked} paired={paired} onPaired={() => setPaired(true)} />
       </Group>
+      <Problem text={problem} />
       {paired ? (
-        <Choices locked={locked} onRecovery={onRecovery} />
+        <Choices locked={locked} />
       ) : (
         <Hint data-dag-sync-intro="">
           Sync keeps this vault on your other devices. Pair this device with a sync server to begin.
@@ -197,7 +286,7 @@ function PairForm({
 
 type Mode = "upload" | "download" | "merge";
 
-function Choices({ locked, onRecovery }: { locked: boolean; onRecovery(code: string): void }) {
+function Choices({ locked }: { locked: boolean }) {
   const [remotes, setRemotes] = useState<SyncRemote[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode | null>(null);
@@ -227,7 +316,7 @@ function Choices({ locked, onRecovery }: { locked: boolean; onRecovery(code: str
             Upload…
           </button>
         </Field>
-        {mode === "upload" ? <UploadForm onRecovery={onRecovery} /> : null}
+        {mode === "upload" ? <UploadForm /> : null}
         <Field label="Download into this vault" hint="Needs an empty vault. Opens as a new vault with the remote's files." plain>
           <button
             type="button"
@@ -262,24 +351,10 @@ function Choices({ locked, onRecovery }: { locked: boolean; onRecovery(code: str
   );
 }
 
-function UploadForm({ onRecovery }: { onRecovery(code: string): void }) {
+function UploadForm() {
   const [a, setA] = useState("");
   const [b, setB] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
   const bad = passphraseProblem(a, b);
-  const go = async () => {
-    setBusy(true);
-    setProblem(null);
-    try {
-      const got = await syncLink({ mode: "upload", passphrase: a });
-      adoptSyncStatus(got.status);
-      onRecovery(got.recovery ?? "");
-    } catch (e) {
-      setProblem(say(e));
-    }
-    setBusy(false);
-  };
   return (
     <>
       <Field label="Passphrase" hint="Encrypts the vault's key. The server never sees it. At least 8 characters." plain>
@@ -307,13 +382,12 @@ function UploadForm({ onRecovery }: { onRecovery(code: string): void }) {
           type="button"
           className="dag-button"
           data-dag-sync-upload=""
-          disabled={busy || bad !== null}
-          onClick={() => void go()}
+          disabled={bad !== null}
+          onClick={() => startLink({ mode: "upload", passphrase: a })}
         >
-          {busy ? "Uploading…" : "Upload this vault"}
+          Upload this vault
         </button>
       </Field>
-      <Problem text={problem} />
     </>
   );
 }
@@ -322,21 +396,7 @@ function JoinForm({ mode, remotes }: { mode: "download" | "merge"; remotes: Sync
   const [remote, setRemote] = useState(remotes[0]?.id ?? "");
   const [useRecovery, setUseRecovery] = useState(false);
   const [secret, setSecret] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const go = async () => {
-    setBusy(true);
-    setProblem(null);
-    try {
-      const got = await syncLink({ mode, remote, ...(useRecovery ? { recovery: secret.trim() } : { passphrase: secret }) });
-      adoptSyncStatus(got.status);
-      /* A download re-keys the vault: the page reloads onto the id it has now. */
-      if (mode === "download") location.assign(`/?vault=${encodeURIComponent(got.vault)}`);
-    } catch (e) {
-      setProblem(say(e));
-    }
-    setBusy(false);
-  };
+  const go = () => startLink({ mode, remote, ...(useRecovery ? { recovery: secret.trim() } : { passphrase: secret }) });
   return (
     <>
       {mode === "merge" ? (
@@ -373,77 +433,77 @@ function JoinForm({ mode, remotes }: { mode: "download" | "merge"; remotes: Sync
         />
       </Field>
       <Field label={mode === "download" ? "Download" : "Merge"} plain>
-        <button
-          type="button"
-          className="dag-button"
-          data-dag-sync-join={mode}
-          disabled={busy || !remote || !secret}
-          onClick={() => void go()}
-        >
-          {busy ? "Working…" : mode === "download" ? "Download into this vault" : "Merge onto the remote"}
+        <button type="button" className="dag-button" data-dag-sync-join={mode} disabled={!remote || !secret} onClick={go}>
+          {mode === "download" ? "Download into this vault" : "Merge onto the remote"}
         </button>
       </Field>
-      <Problem text={problem} />
     </>
   );
 }
 
 /** The recovery code, once. It is asked back typed before this closes, and kept nowhere. */
-function Recovery({ code, onDone }: { code: string; onDone(): void }) {
+function Recovery({ code, problem, onDone }: { code: string; problem: string | null; onDone(): void }) {
   const [saved, setSaved] = useState(false);
   const [typed, setTyped] = useState("");
   const [copied, setCopied] = useState(false);
   const ok = saved && sameRecovery(typed, code);
   return (
-    <Group title="Your recovery code">
-      <Hint data-dag-sync-recovery-note="">
-        This opens the vault if the passphrase is forgotten. It is shown once and kept nowhere. Save it somewhere safe.
-      </Hint>
-      <Field label="Recovery code" plain stack>
-        <span className="dag-sync__code">
-          <code data-dag-sync-recovery="">{code}</code>
+    <>
+      <Problem text={problem} />
+      <Group
+        title="Your recovery code"
+        footer={
+          <Hint data-dag-sync-recovery-note="">
+            This opens the vault if the passphrase is forgotten. It is shown once and kept nowhere. Save it somewhere safe.
+          </Hint>
+        }
+      >
+        <Field label="Recovery code" plain stack>
+          <span className="dag-sync__code">
+            <code data-dag-sync-recovery="">{code}</code>
+            <button
+              type="button"
+              className="dag-button"
+              data-dag-sync-recovery-copy=""
+              onClick={() => void copyText(code).then(() => setCopied(true))}
+            >
+              {copied ? <CheckIcon {...ICON} aria-hidden="true" /> : <Copy {...ICON} aria-hidden="true" />}
+              <span>{copied ? "Copied" : "Copy"}</span>
+            </button>
+          </span>
+        </Field>
+        <Field label="I have saved it">
+          <Check data-dag-sync-recovery-saved="" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
+        </Field>
+        <Field label="Type it back" hint="Spaces, dashes and case do not matter." plain>
+          <TextField
+            wide
+            data-dag-sync-recovery-typed=""
+            spellCheck={false}
+            autoComplete="off"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+          />
+        </Field>
+        <Field label="Done" plain>
           <button
             type="button"
             className="dag-button"
-            data-dag-sync-recovery-copy=""
-            onClick={() => void copyText(code).then(() => setCopied(true))}
-          >
-            {copied ? <CheckIcon {...ICON} aria-hidden="true" /> : <Copy {...ICON} aria-hidden="true" />}
-            <span>{copied ? "Copied" : "Copy"}</span>
-          </button>
-        </span>
-      </Field>
-      <Field label="I have saved it">
-        <Check data-dag-sync-recovery-saved="" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
-      </Field>
-      <Field label="Type it back" hint="Spaces, dashes and case do not matter." plain>
-        <TextField
-          wide
-          data-dag-sync-recovery-typed=""
-          spellCheck={false}
-          autoComplete="off"
-          value={typed}
-          onChange={(e) => setTyped(e.target.value)}
-        />
-      </Field>
-      <Field label="Done" plain>
-        <button
-          type="button"
-          className="dag-button"
-          data-dag-sync-recovery-done=""
-          disabled={!ok}
-          onClick={(e) => {
-            /* This button goes with the view it closes, and the focus would fall to <body>, where
+            data-dag-sync-recovery-done=""
+            disabled={!ok}
+            onClick={(e) => {
+              /* This button goes with the view it closes, and the focus would fall to <body>, where
                the modal's own key handler never hears Escape: hand it back to the dialog. */
-            const dialog = e.currentTarget.closest<HTMLElement>("[role='dialog']");
-            onDone();
-            requestAnimationFrame(() => dialog?.focus());
-          }}
-        >
-          Close
-        </button>
-      </Field>
-    </Group>
+              const dialog = e.currentTarget.closest<HTMLElement>("[role='dialog']");
+              onDone();
+              requestAnimationFrame(() => dialog?.focus());
+            }}
+          >
+            Close
+          </button>
+        </Field>
+      </Group>
+    </>
   );
 }
 

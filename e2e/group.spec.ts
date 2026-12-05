@@ -10,8 +10,8 @@ import { openMore } from "./more";
  * Groups, and the shortcuts that make and break them.
  *
  * A group is a `group=` attribute shared by its members — nothing more — so every check here is
- * on the file and on what a click selects. The shortcut sheet is checked here too, since the sheet
- * is where a person learns the rest.
+ * on the file and on what a click selects. The list of shortcuts is checked here too, since it is
+ * where a person learns the rest.
  */
 
 const DIR = BOARDS;
@@ -352,14 +352,14 @@ test("the marquee takes a whole group by touching one member, and the sheet list
   await page.mouse.up();
   expect(await selectedIds(page)).toEqual(["a", "c"]);
 
+  const list = page.locator('[data-dag-settings-pane="shortcuts"]');
   await lead(page, "?");
-  await expect(page.locator("[data-dag-shortcuts]")).toBeVisible();
-  await expect(page.locator(".dag-shortcuts__row", { hasText: "Group · ungroup" })).toBeVisible();
+  await expect(list.locator(".dag-shortcuts__row", { hasText: "Group · ungroup" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.locator("[data-dag-shortcuts]")).toHaveCount(0);
-  /* Escape closed the sheet and left the selection alone. */
+  await expect(page.locator("[data-dag-settings]")).toHaveCount(0);
+  /* Escape closed Settings and left the selection alone. */
   expect(await selectedIds(page)).toEqual(["a", "c"]);
   await openMore(page);
   await page.locator("[data-dag-help]").click();
-  await expect(page.locator("[data-dag-shortcuts]")).toBeVisible();
+  await expect(list).toBeVisible();
 });

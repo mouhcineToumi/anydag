@@ -170,13 +170,16 @@ test("space-drag still pans, and the pan takes the chord with it", async ({ page
   await expect(library(page)).toHaveCount(0);
 });
 
-test("the sheet prints the whole table, and is itself reached by a chord", async ({ page }) => {
+test("the whole table is in Settings → Keyboard shortcuts, its one home, reached by a chord", async ({ page }) => {
   await open(page);
   await lead(page, "?");
-  await expect(page.locator("[data-dag-shortcuts]")).toBeVisible();
+  const list = page.locator('[data-dag-settings-pane="shortcuts"]');
+  await expect(list).toBeVisible();
   for (const b of BINDINGS) {
-    await expect(page.locator(".dag-shortcuts__row", { hasText: b.label })).toBeVisible();
+    await expect(list.locator(".dag-shortcuts__row", { hasText: b.label })).toBeVisible();
   }
+  /* One list on the page: there is no sheet of them over the board (#678). */
+  await expect(page.locator(".dag-shortcuts__grid")).toHaveCount(1);
   await page.keyboard.press("Escape");
-  await expect(page.locator("[data-dag-shortcuts]")).toHaveCount(0);
+  await expect(page.locator("[data-dag-settings]")).toHaveCount(0);
 });

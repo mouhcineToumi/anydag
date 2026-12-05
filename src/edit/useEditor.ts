@@ -161,14 +161,13 @@ export const typing = (t: EventTarget | null): boolean =>
 const READS: ReadonlySet<Command> = new Set(["select", "hand", "boards", "help"]);
 
 /**
- * What lies over the board gets the Escape first, one thing at a time: Settings, the shortcut sheet,
- * then the library's tray. The dock's `⋯` is a menu and closes itself, so with it open the key is
+ * What lies over the board gets the Escape first, one thing at a time: Settings, then the library's
+ * tray. The dock's `⋯` is a menu and closes itself, so with it open the key is
  * left alone for it. True when the board's own chain is done with this press.
  */
-function escapeOver(take: () => void, settings?: () => void, help?: () => void, tray?: () => boolean): boolean {
+function escapeOver(take: () => void, settings?: () => void, tray?: () => boolean): boolean {
   const done = (close?: () => void): true => (take(), close?.(), true);
   if (document.querySelector("[data-dag-settings]")) return done(settings);
-  if (document.querySelector("[data-dag-shortcuts]")) return done(help);
   if (document.querySelector("[data-dag-more-menu]")) return true;
   return tray?.() ? done() : false;
 }
@@ -724,7 +723,7 @@ interface Options {
   onLibraryOpen?(): void;
   /** Escape, offered to the library's tray before anything held on the board. True when it took it. */
   onTrayEscape?(): boolean;
-  /** The `?` key: show or hide the shortcut sheet. */
+  /** The `?` key and the dock's *Shortcuts*: Settings, at Keyboard shortcuts (#678). */
   onHelp?(): void;
   /** `space O`: find and run — which board is open is `App`'s, not the editor's. */
   onBoards?(): void;
@@ -809,7 +808,7 @@ export function useEditor({
    *
    * `chord` is whether the which-key overlay is *shown*, which happens `WHICHKEY_MS` later and only
    * if the chord is still open. That is the whole bargain: somebody who knows it never sees it, and
-   * somebody who does not gets the set without having to know the sheet exists. It is React state
+   * somebody who does not gets the set without having to know the list in Settings exists. It is React state
    * because it is drawn — once per gesture rather than once per frame, so it is no business of the
    * paint/render split.
    */
@@ -4439,7 +4438,7 @@ export function useEditor({
           /* A card over the board first: it sits over everything, and its Escape must not also
              clear what is selected underneath. One handler, in one order, rather than three racing
              on the window. */
-          if (escapeOver(take, onSettingsRef.current, onHelpRef.current, onTrayEscapeRef.current)) return;
+          if (escapeOver(take, onSettingsRef.current, onTrayEscapeRef.current)) return;
           /* The pick before the panel and before the selection: it is the innermost thing that is
              held, so it is the first thing let go. A second Escape does what one always did. */
           if (pn || pe) return (take(), clearPick());

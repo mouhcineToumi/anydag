@@ -44,7 +44,7 @@ export function aiOn(s: Pick<Settings, "features">, feature: AiSwitch): boolean 
   return s.features.ai && s.features[feature];
 }
 
-/** Whether any AI feature is drawn: what the AI providers tab and the model pickers are for. */
+/** Whether any AI feature is drawn: what the Providers tab and the model pickers are for. */
 export function anyAiOn(s: Pick<Settings, "features">): boolean {
   return AI_SWITCHES.some((f) => aiOn(s, f));
 }

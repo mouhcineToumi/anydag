@@ -23,7 +23,7 @@ it together:
   part joins the one selected diagram of its type, which is what dropping it there does. A leader in
   an empty search is still the leader, so `space L` closes what it opened.
 - **Escape is offered to the tray by the board's own key chain** (`escapeOver` in
-  `src/edit/useEditor.ts`), after Settings, the shortcut sheet and the dock's `⋯`, and before the
+  `src/edit/useEditor.ts`), after Settings and the dock's `⋯`, and before the
   pick and the selection. The chain leaves a focused button alone, so the tray listens for those
   itself.
 - **The focus goes back to what had it** when the tray closes with the focus inside. Only a tray a

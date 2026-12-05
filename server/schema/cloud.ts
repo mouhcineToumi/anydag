@@ -26,6 +26,7 @@ const SyncStatus = named(
     pending: z.int(),
     conflicts: z.array(z.string()),
     last: z.string().nullable(),
+    progress: z.object({ done: z.int(), total: z.int() }).optional(),
   }),
 );
 

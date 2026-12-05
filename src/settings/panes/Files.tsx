@@ -146,7 +146,7 @@ export function FilesPane({ boardName }: { boardName: string | null }) {
       </Group>
 
       <Reset
-        what="Files and images"
+        what="Files"
         onReset={() => {
           const undoPaste = resetSettingsWithUndo(["paste"]);
           const undoPrefs = resetPrefs([ATTACHMENTS, TEMPLATES, TASKS_FOLDER, UPDATE_LINKS]);

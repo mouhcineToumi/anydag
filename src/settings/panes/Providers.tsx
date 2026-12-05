@@ -38,7 +38,7 @@ export function ProvidersPane() {
     return () => clearInterval(timer);
   }, []);
   const host = desktop()?.keys ? "desktop" : "browser";
-  /* The pane's title already says AI providers, so the group has none; the line about what is kept
+  /* The pane's title already says Providers, so the group has none; the line about what is kept
      where sits above the list, and the note about keys once under it. */
   return (
     <>

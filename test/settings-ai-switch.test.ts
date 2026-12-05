@@ -4,7 +4,7 @@ import { AI_COMMAND, BINDINGS, bindingFor, bindingOn } from "@/edit/bindings";
 import { aiOn, AI_SWITCHES, anyAiOn } from "@/settings/aiSwitch";
 import { AI, readPref } from "@/settings/prefs";
 import { DEFAULTS, normalise, readSettings, resetSettingsWithUndo, STORE, writeSettings } from "@/settings/store";
-import { drawnSections, SECTIONS } from "@/settings/tabs";
+import { drawnGroups } from "@/settings/tabs";
 
 /**
  * The AI switches (#296): a master switch over one switch per feature, kept with the person's AI
@@ -110,9 +110,9 @@ describe("the leader chords of an AI feature", () => {
 });
 
 describe("the Settings tabs with AI off", () => {
-  const tabs = (ai: boolean) => drawnSections(SECTIONS, { cloud: true, ai }).flatMap((g) => g.tabs);
+  const tabs = (ai: boolean) => drawnGroups({ cloud: true, ai }).flatMap((g) => g.tabs);
 
-  it("drop AI providers and keep the AI tab, where the switches are", () => {
+  it("drop Providers and keep the AI tab, where the switches are", () => {
     expect(tabs(true)).toContain("providers");
     expect(tabs(false)).not.toContain("providers");
     expect(tabs(false)).toContain("ai");

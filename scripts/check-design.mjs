@@ -569,6 +569,51 @@ for (const { what, file } of DETAILS_PARTS) {
     detailsProblems.push("Settings has a tab for one document's properties (src/settings/tabs.ts): they are in its Details");
 }
 
+/*
+ * DESIGN.md's *Settings*: one door (#678). Three groups by where a setting is kept, the vault's menu
+ * opening at This vault, the keyboard shortcuts drawn in one place, and a link started from the Sync
+ * pane belonging to the work outside it, so closing the dialog does not stop it.
+ */
+const SETTINGS_GROUPS = [
+  ["you", "appearance ai calendar quizzes shortcuts"],
+  ["computer", "providers calendars privacy about"],
+  ["vault", "vault-general vault-files tags export sync agent-access"],
+];
+const settingsProblems = [];
+{
+  const read = (file) => fs.readFileSync(at(file), "utf8");
+  const list = read("src/settings/tabs.ts").match(/export const GROUPS[^=]*=\s*\[([\s\S]*?)\n\];/)?.[1] ?? "";
+  const drawn = [...list.matchAll(/group:\s*"([^"]+)",\s*tabs:\s*\[([^\]]*)\]/g)].map((m) => [
+    m[1],
+    [...m[2].matchAll(/"([^"]+)"/g)].map((t) => t[1]).join(" "),
+  ]);
+  if (JSON.stringify(drawn) !== JSON.stringify(SETTINGS_GROUPS))
+    settingsProblems.push(
+      `the tabs are not in the three groups DESIGN.md lists (GROUPS in src/settings/tabs.ts): ${JSON.stringify(drawn)}`,
+    );
+  if (!/<VaultSwitcher onSettings=\{\(\) => ask\("settings", "vault-general"\)\}/.test(read("src/ui/Sidebar.tsx")))
+    settingsProblems.push("the vault's menu does not open Settings at This vault (src/ui/Sidebar.tsx)");
+  const lists = fs
+    .readdirSync(at("src"), { recursive: true })
+    .map(String)
+    .filter((f) => f.endsWith(".tsx") && /<ShortcutList\b/.test(read(path.join("src", f))));
+  if (lists.join() !== path.join("settings", "Settings.tsx"))
+    settingsProblems.push(`the keyboard shortcuts are drawn outside their one home, Settings: ${lists.join(", ") || "nowhere"}`);
+  if (classes.has("dag-shortcuts__scrim"))
+    settingsProblems.push("a second sheet of keyboard shortcuts is back (dag-shortcuts__scrim)");
+  const pane = read("src/settings/panes/Sync.tsx");
+  if (/\bsyncLink\b/.test(pane) || !/\bstartLink\(/.test(pane))
+    settingsProblems.push("the Sync pane links by itself: a link is long work and goes through startLink (src/sync/work.ts)");
+  if (!/<SyncWorkNotice\b/.test(read("src/ui/Shell.tsx")))
+    settingsProblems.push("nothing says how a link ended once Settings is closed (SyncWorkNotice in src/ui/Shell.tsx)");
+}
+
+if (settingsProblems.length) {
+  console.error(`${settingsProblems.length} Settings problem(s):\n`);
+  for (const p of settingsProblems) console.error(`  ${p}`);
+  console.error("\nSettings is one door, and long work lets go of it (DESIGN.md, *Settings*).");
+  process.exit(1);
+}
 if (headerProblems.length) {
   console.error(`${headerProblems.length} page(s) not on the one page header, or a view option not called Display:\n`);
   for (const p of headerProblems) console.error(`  ${p}`);
@@ -600,5 +645,5 @@ if (calendarProblems.length) {
   process.exit(1);
 }
 console.log(
-  `ok: DESIGN.md names ${named.size} variable(s) and ${spans.length} code span(s), all present in ${themeNames.length} theme(s) and the source; a list row's ${LIST_ROW_STATES.length} states are each more than a colour; find and run is three groups and a last row, in list rows; Search is a page whose results are list rows; ${HEADER_PAGES.length} pages are on the one header, and no view option is called anything but Display; ${COLUMN_READERS.length} pages read the one reading column; a task's row keeps its ${TASK_SLOTS.length} slots and is heavy only where it needs you; the calendar is Day, Week and Month with the plan at the side, and its Hours are fitted to the window and never scroll; This week keeps its ${WEEK_BANDS.length} bands, its ${WEEK_ANSWERS.length} answers and a count told by length; the page keeps its floor and the shell reads one rule for what gives way; ${DETAILS_PARTS.length} parts of Details are property lines, and Settings holds no document's properties`,
+  `ok: DESIGN.md names ${named.size} variable(s) and ${spans.length} code span(s), all present in ${themeNames.length} theme(s) and the source; a list row's ${LIST_ROW_STATES.length} states are each more than a colour; find and run is three groups and a last row, in list rows; Search is a page whose results are list rows; ${HEADER_PAGES.length} pages are on the one header, and no view option is called anything but Display; ${COLUMN_READERS.length} pages read the one reading column; a task's row keeps its ${TASK_SLOTS.length} slots and is heavy only where it needs you; the calendar is Day, Week and Month with the plan at the side, and its Hours are fitted to the window and never scroll; This week keeps its ${WEEK_BANDS.length} bands, its ${WEEK_ANSWERS.length} answers and a count told by length; the page keeps its floor and the shell reads one rule for what gives way; ${DETAILS_PARTS.length} parts of Details are property lines, and Settings holds no document's properties; Settings is ${SETTINGS_GROUPS.length} groups, the shortcuts are in it once, and a link outlives it`,
 );

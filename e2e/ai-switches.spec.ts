@@ -186,14 +186,14 @@ test("the Assistant turned off while its panel is open shuts the panel", async (
   await expect(page.locator("[data-dag-assistant-toggle]")).toHaveCount(0);
 });
 
-test("the shortcut sheet does not list a chord whose feature is off", async ({ page }) => {
+test("the list of shortcuts leaves out a chord whose feature is off", async ({ page }) => {
   await seed(page, { ai: false });
   await open(page);
   await page.locator(".dag-viewport").focus();
   await lead(page, "?");
-  const sheet = page.locator("[data-dag-shortcuts]");
-  await expect(sheet).toBeVisible();
-  await expect(sheet).toContainText("A note under the pointer");
-  await expect(sheet).not.toContainText("A prompt card");
-  await expect(sheet).not.toContainText("The Assistant");
+  const list = page.locator('[data-dag-settings-pane="shortcuts"]');
+  await expect(list).toBeVisible();
+  await expect(list).toContainText("A note under the pointer");
+  await expect(list).not.toContainText("A prompt card");
+  await expect(list).not.toContainText("The Assistant");
 });

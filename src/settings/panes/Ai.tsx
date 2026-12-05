@@ -205,7 +205,7 @@ function FeatureRow({
 }) {
   return (
     <button type="button" className="dag-settings__feature" data-dag-setting-ai-feature={feature} onClick={onOpen}>
-      {/* A provider with no mark keeps the column, as its row on AI providers does. */}
+      {/* A provider with no mark keeps the column, as its row on Providers does. */}
       <span className="dag-settings__featureMark">
         <ProviderMark provider={provider} size={18} nameFallback={false} />
       </span>
@@ -232,7 +232,7 @@ function DiagramsGroup({ llm, refresh }: { llm: Providers | null; refresh(): voi
       : null;
   /* This pane is the AI settings, so "Open AI settings" would open the page already open. The only
      settings action worth a button here is the desktop's "Add a key", which goes to its field on
-     the AI providers tab. */
+     the Providers tab. */
   const keyField = keys ? chosen?.reason?.keyEnv?.[0] : undefined;
   const explanation = explained && {
     ...explained,
@@ -242,14 +242,14 @@ function DiagramsGroup({ llm, refresh }: { llm: Providers | null; refresh(): voi
     chosen && !chosen.ready
       ? (explanation?.sentence ?? `${chosen.label} is not set up: ${chosen.error ?? "it could not answer"}.`)
       : null;
-  /* In the app a key is typed on the AI providers tab; anywhere else it is the server's environment,
+  /* In the app a key is typed on the Providers tab; anywhere else it is the server's environment,
      which is worth one line. */
   const note = problem ?? (keys ? null : "Keys come from the server's environment. This only picks which provider to ask.");
   const act = (a: LlmAction) => {
     switch (a.kind) {
       case "settings":
         /* Only the desktop's "Add a key" is left by the filter above: it means the field on the
-           AI providers tab, which is not drawn here. */
+           Providers tab, which is not drawn here. */
         if (keyField) askPage("settings", "providers");
         return;
       case "provider":

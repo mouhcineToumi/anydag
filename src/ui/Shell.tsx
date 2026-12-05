@@ -59,7 +59,7 @@ import {
 import type { QuizzesRun } from "@/ui/quiz/Gallery";
 import { usePractice } from "@/ui/quiz/practice";
 import { openVault, transferFile, transferFolder, vaultsNow } from "@/vault/api";
-import { GONE, switchVault } from "@/vault/current";
+import { GONE } from "@/vault/current";
 
 import { isLocked, refuseLocked } from "@/settings/lock";
 import { useAi } from "@/settings/useAi";
@@ -85,6 +85,8 @@ import { useShellCommands } from "./shellCommands";
 import { TagPopover, type Tagging } from "./tags/TagPopover";
 import { ToastHost } from "./Toast";
 import { TelemetryPrompt } from "@/telemetry/Prompt";
+import { leaveGoneVault } from "@/sync/work";
+import { SyncWorkNotice } from "@/sync/WorkNotice";
 import type { NewTab } from "./tabs/intent";
 import { ancestors, follow, keyOf, leaf, parentOf, rebase, type Change } from "./tree";
 
@@ -645,9 +647,10 @@ export function Shell({
 
   /* The vault this tab is in was closed — in another tab, or from the terminal — and every request
      is now refused with a 404 that says so. Going home (another open vault, or the picker) is the
-     one answer that does not leave somebody typing into a page whose writes all fail. */
+     one answer that does not leave somebody typing into a page whose writes all fail. A download or a
+     merge started here closes it too, to reopen it under the remote's id: the page follows (#678). */
   useEffect(() => {
-    const home = () => switchVault("");
+    const home = () => void leaveGoneVault();
     addEventListener(GONE, home);
     return () => removeEventListener(GONE, home);
   }, []);
@@ -1261,6 +1264,8 @@ export function Shell({
           {/* *Turn into*'s notice and its Undo (#721), from any place that turns a file. */}
           <TurnNotice titles={titles} />
           {tagging ? <TagPopover what={tagging} tags={tags[tagging.name] ?? NO_TAGS} onClose={stopTagging} /> : null}
+          {/* How a link that outlived Settings ended (#678). */}
+          {cloud ? <SyncWorkNotice /> : null}
           {cloud ? <TelemetryPrompt page={asking} /> : null}
         </ToastHost>
       </SidebarContext.Provider>

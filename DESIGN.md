@@ -664,6 +664,33 @@ has no tab for one file (the board's *Layout* left it for here).
 `scripts/check-design.mjs` holds it: every part of Details is drawn as `PropLine`s, the line reads
 `--chrome-row-prop`, and Settings has no tab for one document's properties.
 
+## Settings
+
+**Settings is one door** (#678, decisions 2.3, 4.3 and 5.0): one dialog, `Settings` in
+`src/settings/Settings.tsx`, in the `Dialog` frame (*Dialog* below). The sidebar's row, `ctrl+,`,
+find and run, the vault's menu and a board's `space ?` all open it. It is 900×680, the window less
+24px a side where that is narrower, and the whole window under 720px, where the list of tabs and one
+tab take turns.
+
+- **Three groups, by where a setting is kept**, and nothing outside them: *You* — Appearance, AI,
+  Calendar, Quizzes, Keyboard shortcuts; *This computer* — Providers, Other calendars, Privacy,
+  About; *This vault* — General, Files, Tags, Export, Sync, Agent access. The order is `GROUPS` in
+  `src/settings/tabs.ts`, and each pane's badge says its group.
+- **The vault's menu opens it at *This vault*** (*Vault settings…*, on General).
+- **The keyboard shortcuts exist once.** `ShortcutList` in `src/edit/Shortcuts.tsx` is drawn by the
+  *Keyboard shortcuts* tab and nowhere else; whatever else offers them opens that tab. There is no
+  sheet of them over a board.
+- **No document's properties** (*Details* above).
+- **A moment of work holds the dialog.** Saving a key, pairing a device, *Sync now*, revoking one:
+  the pane that asked stays, and its button says what it is doing.
+- **Long work lets go of it.** Linking a vault — upload, download, merge — belongs to
+  `src/sync/work.ts`, not to the Sync pane, so closing Settings does not stop it. While the pane is
+  open it shows the steps in words with a count and a bar (`data-dag-sync-working`), and says that
+  Settings can be closed; the sidebar's sync row says the same count (`data-dag-sync-row`); and when
+  it ends or fails with no pane watching, a toast says so (`data-dag-sync-ended`), a failure in the
+  danger tone, with a way back to the pane. Work that may outlast a person's patience is built this
+  way: its state outside the dialog, a place that shows it, a notice at its end.
+
 ## A document's pages, at the foot
 
 A document's own pages — a board's pages, a table's tabs — are a **32px foot** at the bottom of the
@@ -834,9 +861,9 @@ toast stack. A dialog's corner is `--dag-ui-radius-dialog` and its shadow
 `Button`s with at most one `primary`. Feedback and the logs question are built this way. Settings
 still draws its own head buttons with a bare `dag-icon` (#186).
 
-Three surfaces predate the frame. The flashcards dialog has its own scrim, painted in
-`color.scrim`. The shortcuts sheet (`dag-shortcuts__scrim`) and the rewrite dialog
-(`data-dag-rewrite-dialog`) each lay a sheet that takes the press outside and dims nothing.
+Two surfaces predate the frame. The flashcards dialog has its own scrim, painted in
+`color.scrim`. The rewrite dialog (`data-dag-rewrite-dialog`) lays a sheet that takes the press
+outside and dims nothing.
 
 ### Find and run
 
@@ -905,8 +932,8 @@ board's dock (#673). It is not a side panel and not a popover:
   `space L`. A press on the board does not close it.
 - **It steps aside for a drag that leaves it** (`data-dag-library-aside`), so what lies under it
   takes the drop.
-- **One Escape, one thing**: the dock's `⋯`, Settings or the shortcut sheet; then the words in the
-  search; then the tray; then what is selected on the board.
+- **One Escape, one thing**: the dock's `⋯` or Settings; then the words in the search; then the
+  tray; then what is selected on the board.
 - **Focus**: a tray a person asked for puts the caret in its search, except under a coarse pointer;
   one remembered from the last visit, or shown by a save, takes nothing. Closing it gives the focus
   back to what opened it, and a placement gives it to the board.

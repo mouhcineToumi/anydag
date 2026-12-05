@@ -40,7 +40,7 @@ is not also in the document Claude reads. `src/edit/useEditor.ts` turns gestures
 | a prompt card's Insert anyway | the same, with a draft that still has errors, to be fixed where it lands |
 | an image pasted or imported | `w=` from the placement rule — its size on screen by default, not a fixed width — and `page=`, the page it was pasted on |
 | the Settings modal (the gear at the sidebar's foot, or `ctrl+,`) | nothing in the board: a preference is not part of what a `?board=…` link means |
-| Settings → This vault → Files and images' Unused images, then its confirm | the files in *this* board's legacy `.assets/` that no board's text names — never another board's, and never the directory |
+| Settings → This vault → Files' Unused images, then its confirm | the files in *this* board's legacy `.assets/` that no board's text names — never another board's, and never the directory |
 | a diagram's two side handles | `aspect=` — the shape ELK folds to — and `w=` removed |
 | the item view's Advanced → Wrapping, on a laid-out diagram | `aspect=` set to a ratio, to `0` (never wrap), or taken off (the theme's shape) — the one way to take it back off |
 | the item view's Frame colour, on a diagram | `hue=` on the fence line — the tint of the frame's hairline and its title band |
@@ -175,7 +175,7 @@ chord cannot be mistaken for typing.
 
     space n  a note        space p  a prompt card    space l  the library
     space k  the links     space t  tidy up          space v  select · space h  hand
-    space m  a note from a template      space ?  the sheet
+    space m  a note from a template      space ?  every shortcut, in Settings
 
 Seven things are load-bearing:
 
@@ -203,12 +203,12 @@ Seven things are load-bearing:
   `+`/`−` and the `]`/`[` pair are pressed in runs, and `<leader>+` four times to zoom in is not a
   shortcut anybody would use. Everything that *names a thing to make* moved.
 - **The table has three readers and one source.** The chord handler, the which-key strip and the
-  Commands section of the shortcut sheet are all printed from `BINDINGS`, so a binding added
+  Commands section of the list in Settings → Keyboard shortcuts are all printed from `BINDINGS`, so a binding added
   appears in all three or in none — `test/bindings.test.ts` freezes the rest: no duplicate key, no
   command without one, and no binding claiming a key that stayed bare.
 
 **`typing()` was left alone**, though narrowing it would be a benefit. It is what keeps
-the settings card and the shortcut sheet closable in one Escape order, and narrowing a guard that
+the settings card closable in one Escape order, and narrowing a guard that
 five surfaces depend on is its own change with its own risk — not something to fold into the change
 that makes it *possible*. The chord closes itself the moment focus reaches a control, which is the
 half of the benefit that costs nothing.

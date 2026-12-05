@@ -76,6 +76,17 @@ export interface SyncStatus {
   conflicts: string[];
   /** The last time a pull and a push both finished. */
   last: string | null;
+  /**
+   * A link's first run, as far as it has got: files sent up (an upload, the push after a merge) or
+   * entries brought down (a download, a merge's pull). Absent at every other time.
+   */
+  progress?: SyncProgress;
+}
+
+/** How far one step of a link's first run has got: `done` of `total`. */
+export interface SyncProgress {
+  done: number;
+  total: number;
 }
 
 // -- `/api/sync`: the app's own routes, which the page, the CLI and MCP call ---------------------

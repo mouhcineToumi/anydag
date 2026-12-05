@@ -757,7 +757,7 @@ nothing to close, and the chord does nothing there; the window closes from its t
 app menu. The letter is read off the key a person typed, as a browser reads it — Ctrl+Y on a Dvorak
 board is redo, though its key is where T is on QWERTY — and off the key's place only when it typed no
 Latin letter. Nothing else in the app binds these: the editors' chords with a digit carry Alt or
-Shift. The shortcut sheet lists them under *Document tabs*.
+Shift. The list of keyboard shortcuts has them under *Document tabs*.
 
 **Reordering** is the page strip's: a drag along the strip (`startDrag`, the tab under the pointer,
 a bar where it would land, no click after the drop) or Shift and an arrow on the focused tab, which

@@ -3,13 +3,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SETTINGS_TAB } from "@/settings/prefs";
 import {
   CLOUD_TABS,
-  FOOT_TABS,
   GROUPS,
   SCOPE_LABEL,
-  SECTIONS,
   TABS,
   TAB_LABEL,
-  drawnSections,
+  drawnGroups,
   isTab,
   lastTab,
   rememberTab,
@@ -51,58 +49,41 @@ afterEach(() => {
 });
 
 describe("the tab list", () => {
-  it("puts every tab in exactly one section, in the order the sections draw them", () => {
+  it("puts every tab in exactly one group, in the order the groups draw them", () => {
     expect(new Set(TABS).size).toBe(TABS.length);
-    expect(TABS).toEqual(SECTIONS.flatMap((s) => s.tabs));
-    for (const t of TABS) expect(SECTIONS.filter((s) => s.tabs.includes(t))).toHaveLength(1);
+    expect(TABS).toEqual(GROUPS.flatMap((g) => g.tabs));
+    for (const t of TABS) expect(GROUPS.filter((g) => g.tabs.includes(t))).toHaveLength(1);
   });
 
   it("names every tab", () => {
     expect(Object.keys(TAB_LABEL).sort()).toEqual([...TABS].sort());
   });
 
-  it("groups the settings by where they are kept", () => {
-    expect(GROUPS.map((g) => g.group)).toEqual(["you", "computer", "vault"]);
-    /* The person's, in every vault: the theme and the AI choices since #191. */
-    for (const tab of ["appearance", "ai", "calendar", "quizzes"] as const) expect(scopeOf(tab), tab).toBe("you");
-    /* This machine's. */
-    expect(scopeOf("providers")).toBe("computer");
-    /* Stored with the vault. */
-    for (const tab of ["vault-general", "vault-files", "tags", "export", "sync", "agent-access"] as const)
-      expect(scopeOf(tab), tab).toBe("vault");
+  it("is three groups, by where a setting is kept (#678)", () => {
+    expect(GROUPS.map((g) => [SCOPE_LABEL[g.group], g.tabs.map((t) => TAB_LABEL[t])])).toEqual([
+      ["You", ["Appearance", "AI", "Calendar", "Quizzes", "Keyboard shortcuts"]],
+      ["This computer", ["Providers", "Other calendars", "Privacy", "About"]],
+      ["This vault", ["General", "Files", "Tags", "Export", "Sync", "Agent access"]],
+    ]);
+    expect(Object.keys(SCOPE_LABEL)).toEqual(["you", "computer", "vault"]);
+    for (const g of GROUPS) for (const t of g.tabs) expect(scopeOf(t), t).toBe(g.group);
   });
 
   it("has no tab for one document's properties: a board's layout is in its Details (#670)", () => {
     expect(isTab("board-layout")).toBe(false);
-    expect(Object.keys(SCOPE_LABEL)).toEqual(["you", "computer", "vault"]);
-    expect(drawnSections(SECTIONS, { cloud: false }).map((s) => s.group)).toEqual(["you", "computer", "vault", "foot"]);
-  });
-
-  it("draws the reference pages at the foot, outside the groups and after every group", () => {
-    expect(FOOT_TABS).toEqual(["privacy", "shortcuts", "about"]);
-    expect(TABS.slice(-FOOT_TABS.length)).toEqual(FOOT_TABS);
-    for (const tab of FOOT_TABS)
-      expect(
-        GROUPS.some((g) => g.tabs.includes(tab)),
-        tab,
-      ).toBe(false);
-    /* They still say what they belong to. */
-    expect(scopeOf("privacy")).toBe("computer");
-    expect(scopeOf("shortcuts")).toBe("you");
-    expect(scopeOf("about")).toBe("computer");
   });
 
   it("hides only the sync tab when the cloud switch is off", () => {
     expect(CLOUD_TABS).toEqual(["sync"]);
-    const off = withoutCloudTabs(SECTIONS, false);
-    const drawn = off.flatMap((s) => s.tabs);
-    expect(drawn).not.toContain("sync");
-    /* Privacy is every build's now (#326): off, it is the logs toggle and its one sentence. */
+    const off = withoutCloudTabs(GROUPS, false);
+    const drawn = off.flatMap((g) => g.tabs);
+    expect(TABS.filter((t) => !drawn.includes(t))).toEqual(["sync"]);
+    /* Privacy is every build's (#326): off, it is the logs toggle and its one sentence. */
     expect(drawn).toContain("privacy");
-    expect(off.find((s) => s.group === "foot")?.tabs).toEqual(["privacy", "shortcuts", "about"]);
-    expect(off.map((s) => s.group)).toEqual(["you", "computer", "vault", "foot"]);
-    expect(drawn).toContain("ai");
-    expect(withoutCloudTabs(SECTIONS, true)).toEqual(SECTIONS);
+    expect(off.map((g) => g.group)).toEqual(["you", "computer", "vault"]);
+    expect(withoutCloudTabs(GROUPS, true)).toEqual(GROUPS);
+    expect(drawnGroups({ cloud: false })).toEqual(off);
+    expect(drawnGroups({ cloud: true })).toEqual(GROUPS);
   });
 });
 
@@ -116,9 +97,8 @@ describe("the arrow keys", () => {
   it("cross from one group into the next as though the heading were not there", () => {
     const lastOfYou = GROUPS[0]!.tabs[GROUPS[0]!.tabs.length - 1]!;
     expect(stepTab(lastOfYou, "ArrowDown")).toBe(GROUPS[1]!.tabs[0]);
-    /* Out of This vault into the foot links. */
-    const lastOfVault = GROUPS[2]!.tabs[GROUPS[2]!.tabs.length - 1]!;
-    expect(stepTab(lastOfVault, "ArrowDown")).toBe(FOOT_TABS[0]);
+    const lastOfComputer = GROUPS[1]!.tabs[GROUPS[1]!.tabs.length - 1]!;
+    expect(stepTab(lastOfComputer, "ArrowDown")).toBe(GROUPS[2]!.tabs[0]);
   });
 
   it("go to either end on Home and End, and leave every other key alone", () => {

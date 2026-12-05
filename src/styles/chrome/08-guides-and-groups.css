@@ -30,7 +30,7 @@
   stroke-linejoin: round;
 }
 
-/* ---- groups, the selection bar, the shortcut sheet ---- */
+/* ---- groups, the selection bar, the shortcut list ---- */
 
 /* The outline of a selected group: one dashed box around every member, painted from React because
    it is derived from the selection, which is state anyway. Nothing here takes a pointer. */
@@ -91,7 +91,7 @@
   color: var(--dag-color-slate);
 }
 .dag-selbar .dag-selbar__danger:hover { color: var(--dag-color-dangerText); background: var(--dag-color-dangerSoft); }
-.dag-shortcuts kbd, .dag-rewrite-dialog kbd, .dag-settings-modal .dag-shortcuts__keys kbd {
+.dag-rewrite-dialog kbd, .dag-settings-modal .dag-shortcuts__keys kbd {
   font-family: var(--dag-font-mono);
   font-size: var(--chrome-text-xs);
   font-weight: var(--dag-ui-weight-strong);
@@ -185,28 +185,7 @@
 .dag-rewrite-dialog__hint { font-size: var(--chrome-text-sm); color: var(--dag-color-slate); }
 .dag-rewrite-dialog .dag-feedback__text:focus-visible { box-shadow: var(--focus-ring); border-color: var(--dag-color-accent); }
 
-/* The shortcut sheet: a card over the board, `?` to open, Escape or a click outside to close. */
-.dag-shortcuts__scrim {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: var(--dag-ui-layer-modal);
-}
-.dag-shortcuts {
-  width: 600px;
-  max-width: calc(100% - 48px);
-  max-height: calc(100% - 48px);
-  overflow: auto;
-  padding: 18px 22px 20px;
-  background: var(--dag-color-card);
-  border: 1px solid var(--dag-color-outline);
-  border-radius: var(--dag-ui-radius-surface);
-  box-shadow: var(--dag-ui-elevation-modal);
-}
-.dag-shortcuts__head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-.dag-shortcuts__head h2 { margin: 0; font-size: var(--chrome-text-lg); font-weight: var(--dag-ui-weight-strong); }
+/* The keyboard shortcuts' list, drawn on its one home: Settings → Keyboard shortcuts (#678). */
 .dag-shortcuts__grid { display: flex; flex-direction: column; gap: 22px; }
 .dag-shortcuts__section { margin: 0 0 8px; font-size: var(--chrome-text-md); font-weight: var(--dag-ui-weight-strong); color: var(--dag-color-ink); }
 .dag-shortcuts__list {
@@ -258,7 +237,7 @@
 .dag-whichkey__item { display: flex; align-items: center; gap: 5px; font-size: var(--chrome-text-sm); color: var(--dag-color-ink); }
 .dag-whichkey__item span { color: var(--dag-color-slate); }
 
-/* Settings: what the app does, as opposed to what a board says. The shortcut sheet's shape — a card
+/* Settings: what the app does, as opposed to what a board says. A card
    over the board, the gear or ctrl+, to open, Escape or a click outside to close — because that is
    the one surface here that is neither a column nor a strip. Names are `dag-settings*`, grepped
    against `nodes.css` before they were written: the chrome and the diagram share one namespace and
@@ -524,11 +503,6 @@
   color: var(--dag-color-slate);
   text-wrap: pretty;
 }
-.dag-settings-modal__foot {
-  margin-top: auto;
-  padding-top: 18px;
-  border-top: 1px solid var(--dag-color-outlineSoft);
-}
 .dag-settings-modal__tab {
   display: flex;
   align-items: center;
@@ -550,9 +524,6 @@
 .dag-settings-modal__tab:hover { color: var(--dag-color-ink); background: var(--dag-color-paper200); }
 .dag-settings-modal__tab[aria-selected="true"] { font-weight: var(--dag-ui-weight-strong); color: var(--dag-color-ink); background: var(--dag-color-paper200); }
 .dag-settings-modal__tab:focus-visible { box-shadow: var(--focus-ring-inset); }
-/* The reference pages at the foot: quieter than the settings, which is what they are. */
-.dag-settings-modal__tab--foot { height: 30px; font-size: var(--chrome-text-md); }
-.dag-settings-modal__tab--foot > svg { color: var(--dag-color-slate); }
 /* The shared textfield paints its placeholder and unit muted app-wide, which is 2.6:1 on Neutral's
    card. Inside Settings it carries a value a person has to read — the placeholder is where the
    default model shows — so it takes the slate token instead. */

@@ -88,8 +88,7 @@ test("the five layers are ordered, and a menu sits above chrome and under a dial
 
 test("a scrim is a modal layer, and a menu portalled out of a dialog stays above it", async ({ page }) => {
   await home(page);
-  const d = await read(page, ["dag-shortcuts__scrim", "dag-settings__scrim", "dag-modelpicker__popover"]);
-  expect(d.z["dag-shortcuts__scrim"]).toBe(d.layers.modal);
+  const d = await read(page, ["dag-settings__scrim", "dag-modelpicker__popover"]);
   expect(d.z["dag-settings__scrim"]).toBe(d.layers.modal);
   /* The model picker is portalled to <body> from inside Settings, so it has to outrank the dialog. */
   expect(d.z["dag-modelpicker__popover"]).toBeGreaterThan(d.layers.modal);

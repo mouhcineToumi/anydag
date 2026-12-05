@@ -63,7 +63,12 @@ export interface EngineOptions {
   /** The attachment extensions this vault lists. */
   types: ReadonlySet<string>;
   now?: () => Date;
+  /** How far the files a push is sending, or the entries a resync is applying, have got. */
+  onProgress?: (done: number, total: number) => void;
 }
+
+/** One step of a count: `done` of `total`, asked after each. */
+type Count = (done: number, total: number) => void;
 
 /** A remote version of one key: a log entry, or a head read during a resync. */
 interface Incoming {
@@ -113,6 +118,7 @@ export class SyncEngine {
   private readonly device: { id: string; name: string };
   private readonly types: ReadonlySet<string>;
   private readonly now: () => Date;
+  private readonly count: Count;
   /** Paths changed here and not yet committed: key → the path as spelled. */
   private readonly dirty = new Map<string, string>();
   private counts = { copied: 0, merged: 0 };
@@ -133,6 +139,7 @@ export class SyncEngine {
     this.device = o.device;
     this.types = o.types;
     this.now = o.now ?? (() => new Date());
+    this.count = o.onProgress ?? (() => undefined);
   }
 
   // -- public -------------------------------------------------------------------------------------
@@ -415,12 +422,14 @@ export class SyncEngine {
     };
   }
 
-  private async upload(ids: Iterable<string>, plain: Map<string, Uint8Array>, force = false): Promise<void> {
-    for (const id of ids) {
+  private async upload(ids: Iterable<string>, plain: Map<string, Uint8Array>, force = false, count?: Count): Promise<void> {
+    const all = [...ids];
+    count?.(0, all.length);
+    for (const [at, id] of all.entries()) {
       const bytes = plain.get(id);
-      if (!bytes) continue;
-      if (!force && (await this.api.hasBlob(this.remote, id)) !== null) continue;
-      await this.api.putBlob(this.remote, id, sealBlob(this.k.enc, id, bytes));
+      if (bytes && (force || (await this.api.hasBlob(this.remote, id)) === null))
+        await this.api.putBlob(this.remote, id, sealBlob(this.k.enc, id, bytes));
+      count?.(at + 1, all.length);
     }
   }
 
@@ -458,7 +467,7 @@ export class SyncEngine {
 
       const plain = new Map<string, Uint8Array>();
       for (const p of pending) if (p.change.blob && p.bytes) plain.set(p.change.blob, p.bytes);
-      await this.upload(plain.keys(), plain);
+      await this.upload(plain.keys(), plain, false, this.count);
 
       for (let i = 0; i < pending.length; i += MAX_CHANGES) {
         const chunk = pending.slice(i, i + MAX_CHANGES);
@@ -535,7 +544,10 @@ export class SyncEngine {
       if (page.next === null) break;
       after = page.next;
     }
-    await this.applyPage(heads.map((h) => ({ seq: h.seq, key: h.key, parent: h.parent, blob: h.blob, meta: h.meta })));
+    await this.applyPage(
+      heads.map((h) => ({ seq: h.seq, key: h.key, parent: h.parent, blob: h.blob, meta: h.meta })),
+      this.count,
+    );
     const named = new Set(heads.map((h) => h.key));
     for (const st of this.state.entries()) if (!named.has(st.key)) await this.forget(st);
     this.state.setCursor(first ?? 0);
@@ -560,23 +572,24 @@ export class SyncEngine {
     this.mark(st.key, st.rel);
   }
 
-  private async applyPage(entries: Incoming[]): Promise<void> {
+  private async applyPage(entries: Incoming[], count?: Count): Promise<void> {
     const todo = entries.filter((e) => {
       const st = this.state.entry(e.key);
       return !st || st.seq < e.seq;
     });
     const renames = await this.findRenames(todo);
     const done = new Set<Incoming>();
-    for (const e of todo) {
-      if (done.has(e)) continue;
-      const r = renames.get(e);
-      if (r) {
-        done.add(r.del);
-        done.add(r.create);
-        await this.applyRename(r);
-        continue;
+    count?.(0, todo.length);
+    for (const [at, e] of todo.entries()) {
+      if (!done.has(e)) {
+        const r = renames.get(e);
+        if (r) {
+          done.add(r.del);
+          done.add(r.create);
+          await this.applyRename(r);
+        } else await this.apply(e);
       }
-      await this.apply(e);
+      count?.(at + 1, todo.length);
     }
     const arrived = [...this.arrived];
     this.arrived.clear();

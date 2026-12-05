@@ -26,7 +26,7 @@ does about it.
 | `server/sync/loop.ts` · `link.ts` | one loop per linked vault (catch-up, poke or a 30 s poll, a 2 s/10 s debounce on raw watcher events that are not sync's own writes) · pair, link, unlink, devices |
 | `server/sync/echo.ts` | what the engine last wrote at each path, so the watcher's report of it wakes nothing |
 | `server/routes/sync.ts` | `GET /api/sync`, `POST /api/sync/{pair,link,unlink,now}`, `GET /api/sync/{remotes,devices}`, `POST /api/sync/devices/revoke` — the contract is `server/sync/types.ts` |
-| `src/sync/` · `src/settings/panes/Sync.tsx` | the status hook and the calls · Settings → Sync |
+| `src/sync/` · `src/settings/panes/Sync.tsx` | the status hook, the calls, and the link that outlives Settings (`work.ts`, `WorkNotice.tsx`) · Settings → Sync |
 
 | Run | Does |
 |---|---|
@@ -159,12 +159,46 @@ Vite strips the `node:` prefix from a built-in it does not know, and the sync cl
 with *Failed to load url sqlite* whenever they shared a worker with another file.
 
 Names claimed, grepped first: `dag-sync-row`, `dag-sync__*`, `dag-sync-spin`, `data-dag-sync-*`, the
-Settings tab `sync`, and the event `dag:vault-sync` (in `test/prefs.test.ts`'s list).
+Settings tab `sync`, the event `dag:vault-sync` (in `test/prefs.test.ts`'s list) and the tab's
+`sessionStorage` key `dag:sync-work`.
 
 **Out, and why:** hosting it (the api server's own file is [`api.md`](api.md), and whoever wants it
 runs it); billing (the usage ledger and `/metrics` are in place for when it is decided); chunking a
 large file; sharing a vault between accounts; history a person can browse; and real-time co-editing,
 which the file model cannot be.
+
+## A link outlives Settings
+
+Linking a vault — upload, download, merge — can take minutes, and used to be the Sync pane's: closing
+Settings left nothing to say how it went, and an upload's recovery code went with the form (#678,
+decision 5.0). It belongs to the page now. `src/sync/work.ts` is the one link in flight, a module
+store the pane (`startLink`, `useSyncWork`), the sidebar's sync row and `SyncWorkNotice` all read;
+the request to `POST /api/sync/link` is made there, and nothing about it is unmounted with the dialog.
+Pairing, *Sync now*, revoking and unlinking are a moment of work and stay in the pane.
+
+- **The count is the server's.** A link's first run — `First` in `loop.ts` is `upload`, `resync` or
+  `merge` — is the one run whose status carries `progress: {done, total}` (the engine's `onProgress`:
+  every file of a push, every entry of a resync). It is said on the feed at most every 200 ms, its
+  last step always, and the run's end says none. The pane draws it as steps in words with a bar; the
+  sidebar's row says `Uploading… 12 of 28`, from the first moment, linked or not.
+- **The end is said once, where nobody is looking.** The Sync pane holds `useWatchingWork` while it
+  is drawn; a link that ends with no pane watching raises `SyncWorkNotice`'s toast
+  (`data-dag-sync-ended`), `danger` for a failure, with *Show the code* or *Open Sync*. A first run
+  that stopped short (offline, paused, an error) is reported as that (`firstRun` in `status.ts`),
+  though the loop goes on trying.
+- **The recovery code is held in memory alone** until it has been typed back in the pane. Until then
+  the sidebar's row says *Save the recovery code*, and no other link starts. A reload loses it, and
+  the next page says so once (the passphrase still opens the vault).
+- **A download or a merge takes the page with it.** It gives the vault the remote's id
+  (`Session.rekeyVault`), whose close says `dag:vault-gone` while the files are still on their way.
+  `leaveGoneVault` reads what `work.ts` keeps in `sessionStorage` (`dag:sync-work`: the kind and the
+  vault it ends in, **never a secret**), waits for the server to open the vault under its new id, and
+  goes there rather than home; the new page watches the vault's status to the end and reports it. An
+  upload the server answers with another id (the id was taken) is not carried this way: the page
+  goes home, and says the recovery code was not shown.
+
+`test/sync-work.test.ts` holds the store, `test/sync-page.test.ts` its words, and
+`e2e/sync.spec.ts` closes Settings under a link and waits for the report.
 
 ## What the server cannot forge
 

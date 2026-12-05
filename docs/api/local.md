@@ -4356,6 +4356,9 @@ The current vault's link to a sync server.
 | `pending` | integer | yes |  |
 | `conflicts` | list of string | yes |  |
 | `last` | string, or `null` | yes |  |
+| `progress` | { done, total } | no |  |
+| `progress.done` | integer | yes |  |
+| `progress.total` | integer | yes |  |
 
 <a id="schema-pairbody"></a>
 
