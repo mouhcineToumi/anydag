@@ -1,16 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 
-import {
-  CalendarClock,
-  CircleCheck,
-  CircleDashed,
-  CircleDot,
-  CirclePause,
-  CircleX,
-  FolderKanban,
-  ListTodo,
-  type LucideIcon,
-} from "lucide-react";
+import { CircleCheck, CircleDashed, CircleDot, CirclePause, CircleX, FolderKanban, type LucideIcon } from "lucide-react";
 
 import { PROJECT_STATE_LABEL, PROJECT_STATES, type Project, type ProjectChange, type ProjectState } from "@/note/project";
 import { STATE_LABEL, STATES, type TaskState } from "@/note/task";
@@ -18,13 +8,15 @@ import { STATE_LABEL, STATES, type TaskState } from "@/note/task";
 import type { Spot } from "@/calendar/menu";
 
 import { Button } from "./controls";
+import { LineFact, LineItem, LineWord, shutMenu } from "./FileLine";
 import { PropLine, PropNone, PropPress, PropSection } from "./PropLine";
-import { TaskGlyph } from "./TaskGlyph";
-import { TasksMenu, under } from "./TasksMenu";
+import { dueText, TaskGlyph } from "./TaskGlyph";
+import { dueRows, showDatePicker } from "./taskMenus";
+import { TasksMenu, under, type MenuRow } from "./TasksMenu";
 
 /**
- * A project's marks: the bar on its own page, the line on a read-only one, and the chip a task row
- * names its project with.
+ * A project's marks: its words on the property line of its own page, its Details, the line on a
+ * read-only one, and the chip a task row names its project with.
  *
  * A project is a note that says `kind: project`, and a task is in it when its `project:` line names
  * it (#719) — so everything here reads a note's frontmatter or the listing, and nothing stores a
@@ -60,96 +52,115 @@ export function ProjectGlyph({ size = 14 }: { project?: Project; size?: number }
   return <FolderKanban size={size} strokeWidth={2} className="dag-project-glyph" aria-hidden="true" />;
 }
 
+/** The five states as a menu's rows, the one in force ticked: Details' and the property line's. */
+const stateRows = (project: Project, onChange: (change: ProjectChange) => void): MenuRow[] =>
+  PROJECT_STATES.map((state) => {
+    const RowIcon = STATE_ICON[state];
+    return {
+      key: state,
+      label: PROJECT_STATE_LABEL[state],
+      icon: <RowIcon size={14} strokeWidth={2} aria-hidden="true" />,
+      checked: project.state === state,
+      data: { "data-dag-projectbar-state": state },
+      onPick: () => state !== project.state && onChange({ state }),
+    };
+  });
+
 /**
- * The bar under a project's title: its state as five choices, its target date, what it holds and how
- * far along it is, what is wrong with it, and the way to its tasks. The task bar's shape, one level up.
+ * A project's words on the property line under its title (#679, decision T5.3): its state with its
+ * mark in front, pressed to choose one of the five; its target date, pressed for the due date's menu
+ * (*Today*, *In a week*, *Pick a date…*); and how far along it is, pressed to open its tasks. The
+ * same writer as Details: the note's one save. Items of a `FileLine`.
  */
-export function ProjectBar({
+export function ProjectWords({
   project,
   members,
   onChange,
   editable,
-  children,
 }: {
   project: Project;
   members?: ProjectMembers;
   onChange(change: ProjectChange): void;
   editable: boolean;
-  /** Rows after the project's own: the Tags row. */
-  children?: ReactNode;
 }) {
+  const [menu, setMenu] = useState<{ of: "state" | "target"; at: Spot; opener: HTMLElement } | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const Icon = STATE_ICON[project.state];
+  const open = (of: "state" | "target") => (e: { currentTarget: HTMLElement }) =>
+    setMenu({ of, at: under(e.currentTarget), opener: e.currentTarget });
+  const rows =
+    menu?.of === "target"
+      ? dueRows(
+          project.target ?? null,
+          (target) => target !== (project.target ?? null) && onChange({ target }),
+          () => showDatePicker(picker.current),
+        )
+      : stateRows(project, onChange);
   return (
-    <div className="dag-taskbar dag-projectbar dag-facts" data-dag-projectbar={project.state}>
-      <span className="dag-facts__label">
-        <ProjectGlyph project={project} />
-        State
-      </span>
-      <span className="dag-facts__value">
-        <span className="dag-taskbar__status" role="radiogroup" aria-label="Project state">
-          {PROJECT_STATES.map((state) => {
-            const Icon = STATE_ICON[state];
-            return (
-              <button
-                key={state}
-                type="button"
-                role="radio"
-                aria-checked={project.state === state}
-                className="dag-taskbar__choice"
-                data-dag-projectbar-state={state}
-                disabled={!editable}
-                onClick={() => onChange({ state })}
-              >
-                <Icon size={14} strokeWidth={2} aria-hidden="true" />
-                <span>{PROJECT_STATE_LABEL[state]}</span>
-              </button>
-            );
-          })}
-        </span>
-      </span>
-      {project.target ? (
-        <>
-          <span className="dag-facts__label">
-            <CalendarClock size={14} strokeWidth={2} aria-hidden="true" />
-            Target
-          </span>
-          <span className="dag-facts__value" data-dag-projectbar-target={project.target}>
-            {project.target}
-          </span>
-        </>
+    <>
+      <LineItem hook="project-state">
+        <LineWord
+          data-dag-fileline-project-state={project.state}
+          aria-label={`State: ${PROJECT_STATE_LABEL[project.state]}`}
+          aria-expanded={menu?.of === "state"}
+          disabled={!editable}
+          onClick={open("state")}
+        >
+          <Icon size={14} strokeWidth={2} aria-hidden="true" />
+          {PROJECT_STATE_LABEL[project.state]}
+        </LineWord>
+      </LineItem>
+      <LineItem hook="target">
+        <LineWord
+          data-dag-fileline-target={project.target ?? ""}
+          aria-label={`Target date: ${project.target ?? "none"}`}
+          aria-expanded={menu?.of === "target"}
+          disabled={!editable}
+          unset={!project.target}
+          onClick={open("target")}
+        >
+          {project.target ? `Target ${dueText(project.target)}` : "Target date"}
+        </LineWord>
+        <input
+          ref={picker}
+          type="date"
+          className="dag-tasks-pills__date"
+          tabIndex={-1}
+          aria-hidden="true"
+          value={project.target ?? ""}
+          onChange={(e) => onChange({ target: e.target.value || null })}
+        />
+      </LineItem>
+      {members ? <ProgressWord members={members} /> : null}
+      {menu ? (
+        <TasksMenu
+          at={menu.at}
+          label={menu.of === "state" ? "Project state" : "Target date"}
+          data={{ "data-dag-projectbar-menu": menu.of }}
+          opener={menu.opener}
+          onClose={() => shutMenu(menu.opener, () => setMenu(null))}
+          rows={rows}
+        />
       ) : null}
-      {members ? (
-        <>
-          <span className="dag-facts__label">
-            <ListTodo size={14} strokeWidth={2} aria-hidden="true" />
-            Tasks
-          </span>
-          <span className="dag-facts__value">
-            <ProjectCounts members={members} />
-            {members.onTasks ? (
-              <button type="button" className="dag-projectbar__tasks" data-dag-projectbar-tasks="" onClick={members.onTasks}>
-                Open tasks
-              </button>
-            ) : null}
-            {members.onCalendar ? (
-              <button
-                type="button"
-                className="dag-projectbar__tasks"
-                data-dag-projectbar-calendar=""
-                onClick={members.onCalendar}
-              >
-                Open calendar
-              </button>
-            ) : null}
-          </span>
-          {members.problems.map((p) => (
-            <span key={p} className="dag-facts__value dag-projectbar__problem" data-dag-projectbar-problem="" role="note">
-              {p}
-            </span>
-          ))}
-        </>
-      ) : null}
-      {children}
-    </div>
+    </>
+  );
+}
+
+/** How far along a project is, on its line: *1 of 2 done*, pressed to open its tasks where it can be. */
+function ProgressWord({ members }: { members: ProjectMembers }) {
+  const counted = STATES.reduce((n, s) => n + members.counts[s], 0);
+  const words = counted === 0 ? "No tasks yet" : `${members.done} of ${members.total} done`;
+  const hook = { "data-dag-fileline-progress": `${members.done}/${members.total}` };
+  return (
+    <LineItem hook="progress">
+      {members.onTasks ? (
+        <LineWord popup={false} aria-label={`${words}: open its tasks`} onClick={members.onTasks} {...hook}>
+          {words}
+        </LineWord>
+      ) : (
+        <LineFact {...hook}>{words}</LineFact>
+      )}
+    </LineItem>
   );
 }
 
@@ -247,17 +258,7 @@ export function ProjectDetails({
           label="Project state"
           data={{ "data-dag-projectbar-menu": "state" }}
           onClose={() => setMenu(null)}
-          rows={PROJECT_STATES.map((state) => {
-            const RowIcon = STATE_ICON[state];
-            return {
-              key: state,
-              label: PROJECT_STATE_LABEL[state],
-              icon: <RowIcon size={14} strokeWidth={2} aria-hidden="true" />,
-              checked: project.state === state,
-              data: { "data-dag-projectbar-state": state },
-              onPick: () => state !== project.state && onChange({ state }),
-            };
-          })}
+          rows={stateRows(project, onChange)}
         />
       ) : null}
     </PropSection>

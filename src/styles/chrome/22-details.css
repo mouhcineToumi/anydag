@@ -172,3 +172,94 @@
 .dag-propline__link > svg { flex: none; color: var(--dag-color-slate); }
 .dag-propline__value .dag-facts__date input { width: auto; }
 .dag-propline__value .dag-tasks__bar-track { width: 96px; }
+
+/*
+ * ---- The property line (#679, decisions 4.2 and 5.3 of the design refresh) ---------------
+ *
+ * A file's key properties as one line of quiet words under its title, in the reading column, a dot
+ * between them and the status mark in front: *To do · High · Launch · Due Fri 4 Dec · writing*.
+ * `src/ui/FileLine.tsx` draws its parts; Details (above) holds every property, this the key few.
+ *
+ * - `dag-fileline`: the line, 12px (the fact voice's size), wrapping like a sentence.
+ * - `dag-fileline__item`: one place on it; **the dot after it is drawn here**, never typed, and only
+ *   between two places, so a wrapped line ends on a dot and the next begins with a word.
+ * - `dag-fileline__word`: a word pressed to change it. In `ink`; the lightest fill under the pointer
+ *   and while its menu is open; the one ring on focus. Not set (`data-unset`): the property's name,
+ *   quiet. Needs the person (`data-needs`): heavy, and nothing else on the line is.
+ * - `dag-fileline__fact`: a word nothing on the page changes (how an event repeats).
+ * - `dag-fileline__card`: what a typed property opens under its word, the header popover's card.
+ *
+ * No chips and no label-and-value table (5.3), and no colour of its own: state is a weight or words.
+ * Under 720px every word is 44px tall, a finger's target. Names grepped first: `dag-fileline*` and
+ * `data-dag-fileline*` were nobody's.
+ */
+.dag-fileline {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 2px;
+  /* Each word's 4px of padding hangs into the gutter, so the first word's letters start on the column's edge. */
+  margin: 0 -4px var(--dag-ui-space-5);
+  font-size: var(--chrome-text-sm);
+  line-height: var(--dag-ui-leading-sm);
+  color: var(--dag-color-slate);
+}
+/* The title and its line are one heading: the line sits close under it, the text a step further. */
+.dag-note-title:has(+ .dag-fileline) { margin-bottom: var(--dag-ui-space-2); }
+.dag-fileline__item { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
+/* Clear of a word's focus ring (4px), so the dots stay while a word has the focus. */
+.dag-fileline__item:has(~ .dag-fileline__item)::after { content: "·" / ""; padding: 0 5px; }
+.dag-fileline__word {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--dag-ui-control-sm);
+  padding: 0 4px;
+  font: inherit;
+  color: var(--dag-color-ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--dag-ui-radius-control);
+}
+.dag-fileline__word:hover:not(:disabled),
+.dag-fileline__word[aria-expanded="true"] { background: var(--dag-color-paper100); }
+.dag-fileline__word:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.dag-fileline__word:disabled { cursor: default; }
+.dag-fileline__word[data-unset] { color: var(--dag-color-slate); }
+.dag-fileline__word[data-needs] { font-weight: var(--dag-ui-weight-strong); }
+.dag-fileline__word > svg { flex: none; }
+.dag-fileline__fact { display: inline-flex; align-items: center; min-height: var(--dag-ui-control-sm); padding: 0 4px; color: var(--dag-color-ink); }
+.dag-fileline__card {
+  position: absolute;
+  z-index: var(--dag-ui-layer-popover);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 280px;
+  max-width: min(400px, 100%);
+  padding: var(--dag-ui-space-1) var(--dag-ui-space-3);
+  font-size: var(--chrome-text-md);
+  line-height: var(--dag-ui-leading-md);
+  color: var(--dag-color-ink);
+  white-space: normal;
+  background: var(--dag-color-card);
+  border: 1px solid var(--dag-color-outline);
+  border-radius: var(--dag-ui-radius-surface);
+  box-shadow: var(--dag-ui-elevation-overlay);
+}
+/* A line in the card takes the width its name and value need, so a day and a time stay side by side. */
+.dag-fileline__card .dag-propline { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--dag-ui-space-4); }
+/* The tags' editor fills the card, as it does the sidebar's *Tags…* card (`dag-tagpop`). */
+.dag-fileline__card > .dag-tagedit--pop { padding-block: var(--dag-ui-space-2); }
+@media (max-width: 719px) {
+  .dag-fileline__word,
+  .dag-fileline__fact { min-height: var(--dag-ui-control-touch); }
+  .dag-fileline__card { min-width: 0; width: 100%; max-width: none; }
+}

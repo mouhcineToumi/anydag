@@ -166,18 +166,20 @@ test("a task's properties are its Details: in the side panel, stepping aside whi
   await expect(page.locator(`[data-dag-note-view="${name("job")}"][data-dag-ready]`)).toBeVisible({ timeout: 10_000 });
   await openSidebar(page);
   const props = page.locator("[data-dag-details] [data-dag-taskbar]");
-  const pills = page.locator(".dag-taskline-pills [data-dag-taskbar-status]");
+  /* The property line under the title (#679), there whoever holds the panel. */
+  const line = page.locator(".dag-note-view [data-dag-fileline-status]");
 
   await expect(frame(page)).toHaveAttribute("data-dag-sidepanel", "details");
   await expect(frame(page).locator("[data-dag-details] [data-dag-taskbar]")).toBeVisible();
+  await expect(line).toBeVisible();
   await expect(details(page)).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => widthOf(page, ".dag-docs__pages")).toBe(808);
 
-  /* The Assistant opens: the properties fold into the line above the text rather than sit beside it. */
+  /* The Assistant opens: Details steps aside, and the line under the title stays. */
   await assistant(page).click();
   await expect(chat(page)).toBeVisible();
   await expect(props).toHaveCount(0);
-  await expect(pills).toBeVisible();
+  await expect(line).toBeVisible();
   await expect(details(page)).toHaveAttribute("aria-pressed", "false");
 
   /* Closed, they come back where they were: what this browser chose was never touched. */

@@ -688,11 +688,47 @@ has no tab for one file (the board's *Layout* left it for here).
   (`/__board/put`). Each write carries the file's sha1 `base`, and a 409 is answered as that writer
   answers it — the board's ops are put on the new text, a note's change is merged with `merge3` —
   so another writer's change is kept.
-- **A note's Details takes over the bars under its title** while it is open: each control is on the
-  page once. Shut, or where the window has no room for the panel, the bars come back.
+- **Details holds every property; the property line under a note's title holds the key few**, and
+  stays while Details is open (*The property line*, below): the two open the same menus and write
+  through the same writer.
 
 `scripts/check-design.mjs` holds it: every part of Details is drawn as `PropLine`s, the line reads
 `--chrome-row-prop`, and Settings has no tab for one document's properties.
+
+## The property line
+
+**A file's key properties are one line of quiet words under its title** (#679, decisions 4.2 and
+5.3), so the page says what it is at a glance, at every width: `FileLine` in `src/ui/FileLine.tsx`,
+`dag-fileline`. A task's line is its status with the state mark in front, its priority, its project
+and its due date; a project's its state, its target date and how far along it is; an event's when,
+where and how it repeats; then the file's tags, each a word. *To do · High · Launch · Due Fri 4 Dec
+· writing*. Details holds the rest, and the line is drawn whether Details is open or not.
+
+- **Words at 12px, a dot between them** (`dag-fileline__item`; the dot is the style's `::after`, only
+  between two words, so a wrapped line ends on a dot and the next begins with a word). It is one line
+  in the reading column and **wraps like a sentence** where there is less room. No chips and no
+  label-and-value table (both rejected at 5.3): a pill means a tag elsewhere, and a table repeats
+  Details.
+- **Each word is a control** (`LineWord`, `dag-fileline__word`, a `<button>`): `ink`, the lightest
+  fill under the pointer and while its menu is open, the one focus ring, and Enter or Space opens it.
+  A property chosen from a list opens the menu Details opens for it (`TasksMenu`, from
+  `src/ui/taskMenus.tsx`); one that is typed — an event's time and place, a file's tags — opens a
+  card under its word (`LineCard`, `dag-fileline__card`) holding the very controls Details draws.
+  Escape gives the focus back to the word, and so does a pick made from the keyboard.
+- **A property not set is its name, quiet** (`data-unset`, `slate`: *Priority*, *Due date*, *Add
+  tag*), so it can be set from the line. **A property that needs the person is heavy** (`data-needs`):
+  *Overdue, Tue 1 Dec*, *Waiting for you*. Nothing else on the line is. A word nothing on the page
+  changes is a fact (`dag-fileline__fact`: how an event repeats).
+- **Under 720px every word is 44px tall** (`--dag-ui-control-touch`), and a card is the column's
+  width.
+- **No new way to write**: a word hands its change to the note's one save — the frontmatter's line for
+  that property, through the one-span writer Details uses, with the file's sha1 `base` and the merge a
+  409 gets. Nothing else in the file changes (`test/file-line.test.ts`, a CRLF file too).
+
+`npm run check:design` holds it: a note's page draws a `FileLine` whatever Details does, and none of
+the bars or the line of pills it had; a word has a fill under the pointer and the focus ring, no
+border, and the strong weight only where it needs the person; the dot is the style's; and under
+720px a word is 44px.
 
 ## A document's pages, at the foot
 
@@ -789,7 +825,19 @@ for a narrow window and no second column for a wide one.
   fills without the app writing anything — another folder, and an agent. There are no example files
   and no checklist, and nothing is written until the person makes something.
 - `npm run check:design` holds the column: no rule in the chrome types `650px` but `--chrome-column`'s
-  own, and every page named here and under *Quizzes, a quiz and a practice run* reads it.
+  own, and every page named here, under *Quizzes, a quiz and a practice run* and under *A note's
+  page* reads it.
+
+## A note's page
+
+**A note, a task, a project and an event read the reading column** (#679, decision 4.0): they are one
+page, a note's (`NoteView`), and its column is `dag-note-view__page`, `--chrome-column` wide and
+centred in what the page has, at 1440, 1024 and 390px alike. **The column is the text's measure**:
+the title, the property line and the words of the text start and end on its edges. The gutter the
+editor keeps beside its blocks for their handles (54px, 20px under 720px, `--chrome-note-gutter`) is
+outside it, as the page's padding, so the page's box is `content-box`. The read-only page (`?view=1`,
+`?snapshot=1`) is the same column: its title and its lines (`dag-note-title--read`,
+`dag-taskbar--read`) and the article under them. None of them sets a text width of its own.
 
 ## Quizzes, a quiz and a practice run
 

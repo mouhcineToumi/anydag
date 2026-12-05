@@ -99,7 +99,7 @@ test("a sidebar row turns a task with two sub-tasks into a project with two task
   await expect.poll(() => read("grow")).toBe(before.replace("kind: task", "kind: project"));
   await expect.poll(() => read("a/one")).toBe(one.replace("parent: 9040\n", "project: Launch 9040\n"));
   expect(read("two")).toBe(two.replace("parent: 9040\n", "project: Launch 9040\n"));
-  await expect(page.locator("[data-dag-projectbar-progress]")).toHaveAttribute("data-dag-projectbar-progress", "1/2");
+  await expect(page.locator(".dag-note-view [data-dag-fileline-progress]")).toHaveAttribute("data-dag-fileline-progress", "1/2");
   await expect(page.locator('[data-dag-turn-notice="project"]')).toContainText("with 2 sub-tasks");
 
   await page.locator('[data-dag-turn-notice="project"] [data-dag-turn-undo]').click();

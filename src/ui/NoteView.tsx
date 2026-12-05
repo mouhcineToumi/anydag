@@ -1,4 +1,4 @@
-import { AlertCircle, GitMerge, Tag, Trash2 } from "lucide-react";
+import { AlertCircle, GitMerge, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 
 import { useBlockEditor, type NoteEditor } from "@/blocks";
@@ -39,20 +39,22 @@ import { refuseLocked } from "@/settings/lock";
 import { typing } from "@/edit/useEditor";
 import { Button } from "@/ui/controls";
 
-import { EventBar, EventDetails, EventLine } from "./EventBar";
+import { EventDetails, EventLine, EventWords } from "./EventBar";
+import { FileLine } from "./FileLine";
 import { PageLoading } from "./StateForm";
 import { FileProblem } from "./FileProblem";
 import { NoteTitle, NoteTitleRead, takeNaming } from "./NoteTitle";
 import { registerPendingWrites } from "./pendingWrites";
-import { ProjectBar, ProjectDetails, ProjectLine, type ProjectMembers } from "./ProjectBar";
+import { ProjectDetails, ProjectLine, ProjectWords, type ProjectMembers } from "./ProjectBar";
 import { DetailsColumn, PropLine, PropSection } from "./PropLine";
 import { StatusButton, TaskLine } from "./TaskGlyph";
 import type { ProjectChoice } from "./taskMenus";
 import { DetailsSlot } from "./details";
-import { TaskPanel, TaskPropsLine, type ParentLine, type TaskProps } from "./TaskPanel";
+import { TaskPanel, TaskWords, type ParentLine, type TaskProps } from "./TaskPanel";
 import { Toast } from "./Toast";
 import { TagLine } from "./tags/TagChip";
 import { TagEditor } from "./tags/TagEditor";
+import { TagWords } from "./tags/TagWords";
 import { colorTag } from "./tags/tagStore";
 
 /**
@@ -1026,23 +1028,11 @@ export function NoteView({
     );
   }
 
-  /* The Tags row, the last of the note's properties (#327): its chips and *Add tag*. Read only, with
-     no tags, there is no row; while the editor is still coming up it is the label alone, so the page
-     does not move under the reader when it is ready. */
+  /* The Tags line in Details, the last of the note's properties (#327): its chips and *Add tag*. Read
+     only, with no tags, there is no line. */
   const tagsEditable = !locked && ready && status.kind !== "conflict" && status.kind !== "deleted";
   const tagEditor: ReactNode =
     locked && !tags.length ? null : <TagEditor tags={tags} editable={tagsEditable} variant="row" onChange={changeTags} />;
-  const tagRow: ReactNode = tagEditor ? (
-    <>
-      <span className="dag-facts__label">
-        <Tag size={14} strokeWidth={2} aria-hidden="true" />
-        Tags
-      </span>
-      <span className="dag-facts__value" data-dag-note-tags="">
-        {tagEditor}
-      </span>
-    </>
-  ) : null;
   const ableToWrite = !locked && ready && status.kind !== "conflict";
 
   return (
@@ -1129,19 +1119,19 @@ export function NoteView({
             onCommit={retitle}
             onNext={(newLine) => editor.current?.focusStart(newLine)}
           />
-          {sidePanel ? null : (
-            <UnderTitle
-              project={project}
-              task={task}
-              event={event}
-              members={members}
-              taskProps={taskProps}
-              tagRow={tagRow}
-              editable={ableToWrite}
-              onProject={changeProject}
-              onEvent={changeEvent}
-            />
-          )}
+          <UnderTitle
+            project={project}
+            event={event}
+            members={members}
+            taskProps={taskProps}
+            tags={tags}
+            tagsEditable={tagsEditable}
+            locked={locked}
+            onTags={changeTags}
+            editable={ableToWrite}
+            onProject={changeProject}
+            onEvent={changeEvent}
+          />
           {/* The text first, read-only, while the editor's chunk loads and BlockNote builds itself:
               on a first open, about 120 ms on a fast machine and 450 at a quarter of its CPU (#120). The editor
               mounts hidden under it and the two change places in the one render `onReady` causes,
@@ -1216,54 +1206,45 @@ function NoteLoading({ status, opened, name }: { status: Status; opened: Opened 
 const NO_TAGS: string[] = [];
 
 /**
- * A note's properties under its title, while Details is shut (#670): a project's bar, a task's line
- * of pills, an event's bar, and the tags — the Tags row inside the bar there is one, or a bar of its
- * own. Read only with no tags, a plain note draws nothing here.
+ * The property line under a note's title (#679, decisions 4.2 and 5.3): what the note is — a task's,
+ * a project's or an event's key properties as words — then its tags, each word a control. Drawn
+ * whether Details is open or not: Details holds every property, this the few that say what the file
+ * is. A plain note's line is its tags alone, and read only with none it draws nothing.
  */
 function UnderTitle({
   project,
-  task,
   event,
   members,
   taskProps,
-  tagRow,
+  tags,
+  tagsEditable,
+  locked,
+  onTags,
   editable,
   onProject,
   onEvent,
 }: {
   project?: Project;
-  task?: Task;
   event?: NoteEvent;
   members?: ProjectMembers;
   taskProps: TaskProps | null;
-  tagRow: ReactNode;
+  tags: readonly string[];
+  tagsEditable: boolean;
+  locked: boolean;
+  onTags(change: TagChange, created?: { name: string; hue: Hue }): Promise<void> | undefined;
   editable: boolean;
   onProject(change: ProjectChange): void;
   onEvent(change: EventChange): void;
 }) {
-  const tagBar = tagRow ? (
-    <div className="dag-taskbar dag-facts dag-tagbar" data-dag-tagbar="">
-      {tagRow}
-    </div>
-  ) : null;
+  if (!taskProps && !project && !event && !tags.length && locked) return null;
+  const hook = taskProps ? "task" : project ? "project" : event ? "event" : "note";
   return (
-    <>
-      {project ? (
-        <ProjectBar project={project} members={members} onChange={onProject} editable={editable}>
-          {task || event ? null : tagRow}
-        </ProjectBar>
-      ) : null}
-      {taskProps ? <TaskPropsLine {...taskProps} /> : null}
-      {/* A task's tags are the tag bar under its line of pills; an event that is a task has them in its own bar. */}
-      {task && !event ? tagBar : null}
-      {event ? (
-        <EventBar event={event} onChange={onEvent} editable={editable}>
-          {tagRow}
-        </EventBar>
-      ) : null}
-      {/* A plain note's properties are its tags alone: the row, with *Add tag*. */}
-      {task || event || project ? null : tagBar}
-    </>
+    <FileLine hook={hook}>
+      {taskProps ? <TaskWords {...taskProps} /> : null}
+      {project ? <ProjectWords project={project} members={members} onChange={onProject} editable={editable} /> : null}
+      {event ? <EventWords event={event} onChange={onEvent} editable={editable} /> : null}
+      <TagWords tags={tags} editable={tagsEditable} locked={locked} onChange={onTags} />
+    </FileLine>
   );
 }
 

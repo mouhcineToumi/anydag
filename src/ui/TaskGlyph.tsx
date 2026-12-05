@@ -259,7 +259,7 @@ export function overdueText(due: string, now: string = today()): string {
  * Who a task is handed to (#716): its `who:`, said as "for codex"; nothing when it is the person's own.
  * `hook` names it for the line it is drawn in.
  */
-export function WhoMark({ who, hook }: { who: string | undefined; hook: string }) {
+function WhoMark({ who, hook }: { who: string | undefined; hook: string }) {
   if (!who) return null;
   return (
     <span className="dag-task-who dag-voice-fact" {...{ [hook]: who }} title={`Handed to ${who}`}>

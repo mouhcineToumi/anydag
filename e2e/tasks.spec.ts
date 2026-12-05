@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { BOARDS, openSearch } from "./boards";
+import { lineWord } from "./fileline";
 import { expect, test, type Page } from "./fixture";
 import { filterTasks, openTaskFilter, shutTaskFilter, tasksLayout } from "./header";
 import { pageMore } from "./more";
@@ -498,10 +499,11 @@ test("a task's page: its properties beside the text, what links here, its projec
   await expect(panel.locator("[data-dag-taskbar-distance]")).toHaveText("2 days left");
   await expect(panel.locator("[data-dag-linked-from-row]")).toContainText("Plans", { timeout: 15_000 });
 
-  /* Folded into a line of pills, remembered, and back. */
+  /* Folded, remembered, and back: the property line under the title stays either way (#679). */
+  await expect(lineWord(page, "status")).toBeVisible();
   await page.locator("[data-dag-taskpanel-toggle]").click();
   await expect(panel).toHaveCount(0);
-  await expect(page.locator(".dag-taskline-pills [data-dag-taskbar-status]")).toBeVisible();
+  await expect(lineWord(page, "status")).toHaveAttribute("data-dag-fileline-status", "todo");
   await page.locator("[data-dag-taskpanel-toggle]").click();
   await expect(panel).toBeVisible();
 

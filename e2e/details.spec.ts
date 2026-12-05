@@ -130,20 +130,21 @@ test("a board's Details: the item selected first, then the board's own, followin
   expect(await page.locator("[data-dag-board-flow-gap]").evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
 });
 
-test("a note's Details are its tags and what links here, and the tag bar steps aside for them", async ({ page }) => {
+test("a note's Details are its tags and what links here, and the property line stays under the title", async ({ page }) => {
   await note(page, "notes");
   await openSidebar(page);
-  /* Shut by default: the tags are under the title. */
+  /* Shut by default: the tags are words on the line under the title (#679). */
   await expect(column(page)).toHaveCount(0);
-  await expect(page.locator(".dag-note-view [data-dag-tagbar]")).toBeVisible();
+  const word = page.locator('.dag-note-view [data-dag-fileline-tag="research"]');
+  await expect(word).toBeVisible();
 
   await details(page).click();
   await expect(details(page)).toHaveAttribute("aria-pressed", "true");
   await expect(section(page, "file").locator(".dag-details__label")).toHaveText("Field notes");
   await expect(section(page, "file").locator('[data-dag-propline="tags"]')).toContainText("research");
   await expect(section(page, "file").locator('[data-dag-propline="backlinks"]')).toBeVisible();
-  /* Each control is on the page once. */
-  await expect(page.locator(".dag-note-view [data-dag-tagbar]")).toHaveCount(0);
+  /* The line holds the key few and stays; Details holds them all, the tags' editor once. */
+  await expect(word).toBeVisible();
   await expect(page.locator("[data-dag-note-tags]")).toHaveCount(1);
 
   /* A tag added in Details is written to the note. */
@@ -160,12 +161,14 @@ test("a project's state is pressed to change it in Details, from the pointer and
   await details(page).click();
   const state = section(page, "project").locator("[data-dag-projectbar-state-pick]");
   await expect(state).toHaveText(/Active/);
-  await expect(page.locator(".dag-note-view [data-dag-projectbar]")).toHaveCount(0);
+  await expect(page.locator('.dag-note-view [data-dag-fileline-project-state="active"]')).toBeVisible();
 
   await state.click();
   await page.locator('[data-dag-projectbar-menu] [data-dag-projectbar-state="paused"]').click();
   await expect.poll(() => read("launch.note.md"), { timeout: 5_000 }).toContain("\nstate: paused\n");
   await expect(state).toHaveText(/Paused/);
+  /* The line under the title says the same, from the same file. */
+  await expect(page.locator('.dag-note-view [data-dag-fileline-project-state="paused"]')).toBeVisible();
 
   /* A key pressed first makes the next focus the keyboard's, which is when the ring shows. */
   await page.keyboard.press("Shift");
@@ -181,12 +184,13 @@ test("an event's place is written from its line in Details", async ({ page }) =>
   await note(page, "review");
   await openSidebar(page);
   await details(page).click();
-  await expect(page.locator(".dag-note-view [data-dag-eventbar]")).toHaveCount(0);
+  await expect(page.locator(".dag-note-view [data-dag-fileline-when]")).toBeVisible();
   const where = section(page, "event").locator("[data-dag-eventbar-where]");
   await where.click();
   await where.fill("Room 4");
   await page.keyboard.press("Enter");
   await expect.poll(() => read("review.note.md"), { timeout: 5_000 }).toContain("\nwhere: Room 4\n");
+  await expect(page.locator(".dag-note-view [data-dag-fileline-where]")).toHaveText("Room 4");
   await expect(section(page, "event").locator("[data-dag-eventbar-start-day]")).toHaveValue("2026-12-10");
 });
 

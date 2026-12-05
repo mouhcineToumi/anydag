@@ -4,6 +4,7 @@ import path from "node:path";
 import { defaultHue } from "../src/note/tags";
 import { expectAccessible } from "./axe";
 import { BOARDS } from "./boards";
+import { lineCard } from "./fileline";
 import { expect, test, type Page } from "./fixture";
 import { pageMore } from "./more";
 import { openSidebar } from "./sidebar";
@@ -67,23 +68,29 @@ async function listed(page: Page, name: string) {
   return got.tags.find((t) => t.name.toLowerCase() === name.toLowerCase());
 }
 
+/**
+ * A note's tags editor: the card its tags open on the property line under the title (#679), with the
+ * field focused as it opens. Open already, the field is pressed instead.
+ */
 async function openRow(page: Page) {
-  const row = page.locator("[data-dag-note-tags]");
-  await expect(row.locator("[data-dag-tag-add]")).toBeEnabled();
-  await row.locator("[data-dag-tag-add]").click();
+  const open = await page.locator('[data-dag-fileline-card="tags"]').isVisible();
+  const row = await lineCard(page, "tags");
   const input = row.locator("[data-dag-tag-input]");
+  if (open) await input.click();
   await expect(input).toBeFocused();
   return { row, input };
 }
 
-test("a note's Tags row suggests the vault's tags, and Enter takes the one highlighted", async ({ page }) => {
+test("a note's tags suggest the vault's tags, and Enter takes the one highlighted", async ({ page }) => {
   const research = tag("research");
   note("other", [`tags: [${research}]`]);
   const name = note("plan");
   await page.goto(`/?note=${name}`);
   await ready(page);
 
-  const { input } = await openRow(page);
+  /* With none, the line under the title offers *Add tag*, quiet. */
+  await expect(page.locator('.dag-note-view [data-dag-fileline-tag=""]')).toHaveText("Add tag");
+  const { row, input } = await openRow(page);
   /* The ARIA 1.2 combobox: the field names its list and the row it would take. */
   await expect(input).toHaveAttribute("role", "combobox");
   /* A start only this test's tag has: the vault is shared with the tests beside it. */
@@ -100,7 +107,8 @@ test("a note's Tags row suggests the vault's tags, and Enter takes the one highl
   await input.press("Enter");
 
   await expect.poll(() => read(noteFile("plan"))).toContain(`\ntags: [${research}]\n`);
-  await expect(page.locator(`[data-dag-note-tags] [data-dag-tag="${research}"]`)).toBeVisible();
+  await expect(row.locator(`[data-dag-tag="${research}"]`)).toBeVisible();
+  await expect(page.locator(`.dag-note-view [data-dag-fileline-tag="${research}"]`)).toHaveText(research);
   /* The field empties and keeps the focus, for the next one. */
   await expect(input).toHaveValue("");
   await expect(input).toBeFocused();
@@ -209,6 +217,7 @@ test("a chip's dot recolours the tag in place, and Backspace in an empty field t
   await page.goto(`/?note=${name}`);
   await ready(page);
 
+  await openRow(page);
   const pick = page.locator(`[data-dag-tag-pick="${pricing}"]`);
   await expect(pick).toHaveAttribute("aria-haspopup", "dialog");
   await pick.click();
@@ -233,7 +242,9 @@ test("a chip's dot recolours the tag in place, and Backspace in an empty field t
   await expect.poll(() => read(noteFile("plan"))).toContain(`\ntags: [${meeting}]\n`);
 });
 
-test("a task's Tags line sits in its Details, under the task's own, and the tag bar steps aside", async ({ page }) => {
+test("a task's Tags line sits in its Details, under the task's own, and its tags are words on the property line", async ({
+  page,
+}) => {
   const name = note("task", ["kind: task", "state: todo", `tags: [${tag("q4")}]`]);
   await page.goto(`/?note=${name}`);
   await ready(page);
@@ -241,7 +252,7 @@ test("a task's Tags line sits in its Details, under the task's own, and the tag 
   const file = page.locator('[data-dag-details] [data-dag-details-section="file"]');
   await expect(file.locator(`[data-dag-note-tags] [data-dag-tag="${tag("q4")}"]`)).toBeVisible();
   await expect(page.locator("[data-dag-details] [data-dag-taskbar] [data-dag-note-tags]")).toHaveCount(0);
-  await expect(page.locator("[data-dag-tagbar]")).toHaveCount(0);
+  await expect(page.locator(`.dag-note-view [data-dag-fileline-tag="${tag("q4")}"]`)).toHaveText(tag("q4"));
 });
 
 test("Tags… in a board's ⋯ opens the editor under it, and a tag made there is written to the board's frontmatter", async ({
@@ -301,6 +312,7 @@ test("swatches and chips are 24px targets on a desktop and 44px under 720px", as
   await page.goto(`/?note=${name}`);
   await ready(page);
 
+  await openRow(page);
   const pick = page.locator(`[data-dag-tag-pick="${pricing}"]`);
   let box = (await pick.boundingBox())!;
   expect(Math.round(box.width)).toBeGreaterThanOrEqual(24);
@@ -312,7 +324,7 @@ test("swatches and chips are 24px targets on a desktop and 44px under 720px", as
   await page.keyboard.press("Escape");
 
   await page.setViewportSize({ width: 390, height: 800 });
-  const chip = page.locator(`[data-dag-note-tags] [data-dag-tag="${pricing}"]`);
+  const chip = page.locator(`[data-dag-fileline-card="tags"] [data-dag-tag="${pricing}"]`);
   await expect.poll(async () => Math.round((await chip.boundingBox())!.height)).toBe(44);
   const remove = page.locator(`[data-dag-tag-remove="${pricing}"]`);
   box = (await remove.boundingBox())!;

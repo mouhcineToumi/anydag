@@ -256,6 +256,9 @@ const COLUMN_READERS = [
   /* an attachment and the Assistant's turns. */
   ".dag-file__head, .dag-file__body",
   ".dag-assistant .dag-chat-turns",
+  /* A note, a task, a project and an event (#679), which are one page, a note's, and its read-only title and lines. */
+  ".dag-note-view__page",
+  ".dag-note-view > .dag-note-title--read, .dag-note-view > .dag-taskbar--read",
 ];
 const columnProblems = [];
 for (const r of rules) {
@@ -268,6 +271,62 @@ if (!rules.some((r) => r.selector === ":root" && /--chrome-column\s*:/.test(r.de
 for (const reader of COLUMN_READERS)
   if (!rules.some((r) => r.selector === reader && /max-width\s*:\s*var\(--chrome-column\)/.test(r.decls)))
     columnProblems.push(`${reader} does not read the reading column (max-width: var(--chrome-column))`);
+
+/* ---- The property line: quiet words under a file's title (#679) ---- */
+
+/*
+ * DESIGN.md's *The property line*: a note's page draws its key properties as one `FileLine` of words
+ * under its title, whether Details is open or not, and none of the bars and the line of pills it had;
+ * a word is a control with a fill under the pointer and the focus ring, heavy only where it needs the
+ * person, never a chip (no border); the dot between two words is the style's; and under 720px a word
+ * is a finger's 44px.
+ */
+const LINE_PARTS = [
+  {
+    what: "a fill under the pointer",
+    selector: '.dag-fileline__word:hover:not(:disabled), .dag-fileline__word[aria-expanded="true"]',
+    decl: /background\s*:/,
+  },
+  { what: "the focus ring", selector: ".dag-fileline__word:focus-visible", decl: /box-shadow\s*:\s*var\(--focus-ring\)/ },
+  {
+    what: "heavy where it needs you",
+    selector: ".dag-fileline__word[data-needs]",
+    decl: /font-weight\s*:\s*var\(--dag-ui-weight-strong\)/,
+  },
+  { what: "no outline round a word (it is not a chip)", selector: ".dag-fileline__word", decl: /border\s*:\s*0/ },
+  { what: "the dot between two words", selector: ".dag-fileline__item:has(~ .dag-fileline__item)::after", decl: /content\s*:/ },
+];
+const lineProblems = [];
+for (const part of LINE_PARTS)
+  if (!rules.some((r) => r.selector === part.selector && part.decl.test(r.decls)))
+    lineProblems.push(`the property line has no rule for ${part.what} (${part.selector})`);
+for (const r of rules)
+  if (
+    /^\.dag-fileline__word/.test(r.selector) &&
+    !/data-needs/.test(r.selector) &&
+    /font-weight\s*:\s*var\(--dag-ui-weight-strong\)/.test(r.decls)
+  )
+    lineProblems.push(`${r.selector} (${r.file}) makes a word heavy that does not need the person`);
+{
+  const css = fs.readFileSync(at("src/styles/chrome/22-details.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const phone = [...css.matchAll(/@media \(max-width: 719px\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]).join("\n");
+  if (!/\.dag-fileline__word[^{]*\{[^}]*min-height\s*:\s*var\(--dag-ui-control-touch\)/.test(phone))
+    lineProblems.push("under 720px a word on the property line is not 44px tall (--dag-ui-control-touch)");
+  const note = fs.readFileSync(at("src/ui/NoteView.tsx"), "utf8");
+  if (!/<FileLine\b/.test(note)) lineProblems.push("a note's page (src/ui/NoteView.tsx) draws no property line (FileLine)");
+  if (/sidePanel \? null : \(\s*<UnderTitle/.test(note))
+    lineProblems.push(
+      "a note's property line gives way to Details (src/ui/NoteView.tsx): it is drawn whether Details is open or not",
+    );
+  for (const [file, gone] of [
+    ["src/ui/TaskPanel.tsx", /\bTaskPropsLine\b|dag-taskline-pills/],
+    ["src/ui/ProjectBar.tsx", /\bexport function ProjectBar\b/],
+    ["src/ui/EventBar.tsx", /\bexport function EventBar\b/],
+    ["src/ui/NoteView.tsx", /dag-tagbar/],
+  ])
+    if (gone.test(fs.readFileSync(at(file), "utf8")))
+      lineProblems.push(`${file} still draws a bar or a line of pills under the title; the property line replaced them`);
+}
 
 /* ---- Every place on the page header, and Display the one name for view options (#668) ---- */
 
@@ -663,6 +722,12 @@ if (headerProblems.length) {
   );
   process.exit(1);
 }
+if (lineProblems.length) {
+  console.error(`${lineProblems.length} property line problem(s):\n`);
+  for (const p of lineProblems) console.error(`  ${p}`);
+  console.error("\nA file's key properties are one line of quiet words under its title (DESIGN.md, *The property line*).");
+  process.exit(1);
+}
 if (detailsProblems.length) {
   console.error(`${detailsProblems.length} Details problem(s):\n`);
   for (const p of detailsProblems) console.error(`  ${p}`);
@@ -692,5 +757,5 @@ if (monthProblems.length) {
   process.exit(1);
 }
 console.log(
-  `ok: DESIGN.md names ${named.size} variable(s) and ${spans.length} code span(s), all present in ${themeNames.length} theme(s) and the source; a list row's ${LIST_ROW_STATES.length} states are each more than a colour; find and run is three groups and a last row, in list rows; Search is a page whose results are list rows; ${HEADER_PAGES.length} pages are on the one header, and no view option is called anything but Display; ${COLUMN_READERS.length} pages read the one reading column; a task's row keeps its ${TASK_SLOTS.length} slots and is heavy only where it needs you; the calendar is Day, Week and Month with the plan at the side, its Hours are fitted to the window and never scroll, and a month holds what is fixed; This week keeps its ${WEEK_BANDS.length} bands, its ${WEEK_ANSWERS.length} answers and a count told by length; the page keeps its floor and the shell reads one rule for what gives way; ${DETAILS_PARTS.length} parts of Details are property lines, and Settings holds no document's properties; the keys every page shares, F6's regions and Escape's order are DESIGN.md's`,
+  `ok: DESIGN.md names ${named.size} variable(s) and ${spans.length} code span(s), all present in ${themeNames.length} theme(s) and the source; a list row's ${LIST_ROW_STATES.length} states are each more than a colour; find and run is three groups and a last row, in list rows; Search is a page whose results are list rows; ${HEADER_PAGES.length} pages are on the one header, and no view option is called anything but Display; ${COLUMN_READERS.length} pages read the one reading column; a task's row keeps its ${TASK_SLOTS.length} slots and is heavy only where it needs you; the calendar is Day, Week and Month with the plan at the side, its Hours are fitted to the window and never scroll, and a month holds what is fixed; This week keeps its ${WEEK_BANDS.length} bands, its ${WEEK_ANSWERS.length} answers and a count told by length; the page keeps its floor and the shell reads one rule for what gives way; ${DETAILS_PARTS.length} parts of Details are property lines, and Settings holds no document's properties; the keys every page shares, F6's regions and Escape's order are DESIGN.md's; a file's key properties are one line of quiet words under its title`,
 );

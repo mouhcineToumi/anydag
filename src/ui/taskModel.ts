@@ -1,5 +1,5 @@
 import { collation } from "@/locale";
-import { compareTasks, finished, numberOf, numberText, today, type Task, type TaskState } from "@/note/task";
+import { compareTasks, finished, numberOf, numberText, overdue, today, type Task, type TaskState } from "@/note/task";
 
 /**
  * The Tasks page's rules with no drawing in them (#311): which tab a task is on, how its date and
@@ -39,6 +39,12 @@ export function countLine(tab: TaskTab, c: Counted, filtered: boolean): string {
   const head = filtered ? `${c.shown} of ${c.all} ${noun}` : `${c.all} ${noun}`;
   return c.late && tab !== "done" ? `${head}, ${c.late} overdue` : head;
 }
+
+/** Work that came back and waits for the person (T6.2): in review, and not past its date. */
+export const waitingOn = (task: Task, now: string = today()): boolean => task.state === "in-review" && !overdue(task, now);
+
+/** What makes a task need the person (#723): a date that has passed, or work that came back. */
+export const needsYou = (task: Task, now: string = today()): boolean => overdue(task, now) || waitingOn(task, now);
 
 /** The Done tab's order: what was finished most recently first, then by title. */
 export function compareRecent(a: { task: Task; title: string }, b: { task: Task; title: string }): number {

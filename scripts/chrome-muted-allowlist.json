@@ -8,7 +8,6 @@
   ".dag-inspector__name::before": "the separator dot before the picked item's name",
   ".dag-prompt__text:disabled": "a disabled control: a prompt card that cannot be edited",
   ".dag-board__kind": "the kind mark before a board's name in the search list; an aria-hidden icon",
-  ".dag-facts__label > svg": "the mark beside a fact's label; an aria-hidden icon",
   ".dag-quiz__grip": "the drag grip on a quiz question or answer; an icon",
   ".dag-run__button:disabled": "a disabled control: the answer cannot be checked yet",
   ".dag-tablepage__problem-fix:disabled": "a disabled control: the fix has nothing to act on",

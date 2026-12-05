@@ -1907,7 +1907,7 @@ function DayColumn({
  * description. Enter still makes the event at once, so the quick path is the one it was; Escape
  * leaves nothing.
  *
- * The fields are the event bar's (`EventBar`): the same writers, so a time is shown and written in
+ * The fields are an event's own page's (`useEventControls` in `EventBar.tsx`): the same writers, so a time is shown and written in
  * the viewer's zone, a start changed keeps how long it is (`withStart`), an end that would come
  * before the start is moved an hour on (`withEnd`), and the switch takes the event to the all-day
  * row and back (`withAllDay`). The title alone keeps its own field, focused, above them.

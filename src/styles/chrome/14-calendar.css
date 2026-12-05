@@ -849,16 +849,9 @@ html[data-dag-cal-pulling="y"] * { cursor: ns-resize !important; }
   .dag-calside--sheet .dag-calside__row { min-height: 44px; font-size: var(--chrome-text-lg); }
 }
 
-/* An event's own page: its bar under the title, and its line where nothing may change it. */
-.dag-eventbar__what { display: inline-flex; align-items: center; gap: 6px; font-weight: var(--dag-ui-weight-strong); color: var(--dag-color-ink); }
-.dag-eventbar__what svg { color: var(--dag-color-accent); }
-.dag-eventbar__allday { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+/* An event's own page: its place's link in Details, and its line where nothing may change it. */
 .dag-eventbar__zone { font-size: var(--chrome-text-sm); color: var(--dag-color-slate); }
-.dag-projectbar + .dag-eventbar { margin-top: -12px; }
-/* Where it is (#735): a field as wide as the value column, with a button beside a link that opens it. */
-.dag-eventbar__where { flex-wrap: nowrap; }
-.dag-eventbar__where-input { flex: 1 1 auto; min-width: 0; max-width: 480px; }
-.dag-eventbar__where-input::placeholder { color: var(--dag-color-slate); }
+/* Where it is (#735): a button beside a place that is a link, which opens it. */
 .dag-eventbar__open {
   display: inline-flex;
   flex: none;

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { BOARDS } from "./boards";
+import { detailsToggle, lineWord } from "./fileline";
 import { expect, test, type Page } from "./fixture";
 import { filterTasks, openTaskFilter } from "./header";
 import { openSidebar } from "./sidebar";
@@ -83,23 +84,28 @@ test("a note's menu makes it a project; its bar writes the state and counts the 
   await page.goto(`/?note=${project}`);
   await ready(page);
   await openSidebar(page);
-  await expect(page.locator("[data-dag-projectbar]")).toHaveCount(0);
+  await expect(lineWord(page, "project-state")).toHaveCount(0);
 
   const row = page.locator(`[data-dag-sidebar-file="${project}"]`);
   await row.click({ button: "right" });
   await page.locator('[data-dag-sidebar-menu-item="turn-project"]').click();
   await expect.poll(() => read("launch")).toMatch(/\nkind: project\nstate: active\n(id: [0-9a-z]{10}\n)?---\n/);
 
-  /* Three name it; the cancelled one is not counted toward how far along it is. */
-  const bar = page.locator("[data-dag-projectbar]");
-  await expect(bar).toHaveAttribute("data-dag-projectbar", "active");
-  await expect(bar.locator("[data-dag-projectbar-counts]")).toHaveAttribute("data-dag-projectbar-counts", "3");
-  await expect(bar.locator("[data-dag-projectbar-progress]")).toHaveAttribute("data-dag-projectbar-progress", "1/2");
-  await expect(bar.locator("[data-dag-projectbar-progress]")).toContainText("1 of 2 done");
+  /* Three name it; the cancelled one is not counted toward how far along it is: the property line says
+     how far, and Details how many in each state. */
+  const state = lineWord(page, "project-state");
+  await expect(state).toHaveAttribute("data-dag-fileline-project-state", "active");
+  await expect(lineWord(page, "progress")).toHaveAttribute("data-dag-fileline-progress", "1/2");
+  await expect(lineWord(page, "progress")).toHaveText("1 of 2 done");
+  await detailsToggle(page).click();
+  const details = page.locator("[data-dag-details]");
+  await expect(details.locator("[data-dag-projectbar-counts]")).toHaveAttribute("data-dag-projectbar-counts", "3");
+  await expect(details.locator("[data-dag-projectbar-progress]")).toHaveAttribute("data-dag-projectbar-progress", "1/2");
 
-  await bar.locator('[data-dag-projectbar-state="paused"]').click();
+  await state.click();
+  await page.locator('[data-dag-projectbar-menu] [data-dag-projectbar-state="paused"]').click();
   await expect.poll(() => read("launch")).toContain("\nkind: project\nstate: paused\n");
-  await expect(bar).toHaveAttribute("data-dag-projectbar", "paused");
+  await expect(state).toHaveAttribute("data-dag-fileline-project-state", "paused");
   /* Not a byte of a task changed, and none moved. */
   expect(read("far/away/ask")).toContain(`\nproject: ${called}\n`);
 
@@ -132,7 +138,8 @@ test("a task's page writes its project line, and says what is wrong with it in w
   await expect(page.locator("[data-dag-taskbar-project-problem]")).toHaveText(`${called} has no milestone called Gamma.`);
   await page.goto(`/?note=${project}`);
   await ready(page);
-  await expect(page.locator("[data-dag-projectbar-problem]")).toHaveText(
+  await detailsToggle(page).click();
+  await expect(page.locator("[data-dag-details] [data-dag-projectbar-problem]")).toHaveText(
     `A task names the milestone Gamma, which ${called} does not have.`,
   );
 
@@ -156,7 +163,8 @@ test("Open tasks shows the tasks that name the project, wherever they are, and o
 
   await page.goto(`/?note=${project}`);
   await ready(page);
-  await page.locator("[data-dag-projectbar-tasks]").click();
+  /* How far along it is, on its property line, opens them. */
+  await lineWord(page, "progress").click();
   await expect(page).toHaveURL(new RegExp(`tasks=1&project=${id}`));
   await expect(page.locator(`[data-dag-task-row="${inside}"]`)).toBeVisible();
   await expect(page.locator(`[data-dag-task-row="${far}"]`)).toBeVisible();
@@ -192,12 +200,12 @@ test("Turn into a note takes a project's kind line out, and nothing else", async
   await page.goto(`/?note=${project}`);
   await ready(page);
   await openSidebar(page);
-  await expect(page.locator("[data-dag-projectbar]")).toHaveAttribute("data-dag-projectbar", "done");
+  await expect(lineWord(page, "project-state")).toHaveAttribute("data-dag-fileline-project-state", "done");
 
   await page.locator(`[data-dag-sidebar-file="${project}"]`).click({ button: "right" });
   await page.locator('[data-dag-sidebar-menu-item="turn-note"]').click();
   await expect.poll(() => read("launch")).toBe(`---\ntitle: ${JSON.stringify(called)}\nstate: done\n---\nWhy.\n`);
-  await expect(page.locator("[data-dag-projectbar]")).toHaveCount(0);
+  await expect(lineWord(page, "project-state")).toHaveCount(0);
 });
 
 test("a project's card on a board says so, and its read-only page draws its state", async ({ page }) => {
@@ -216,4 +224,5 @@ test("a project's card on a board says so, and its read-only page draws its stat
   await ready(page);
   await expect(page.locator('[data-dag-projectline="paused"]')).toContainText("Target 2026-12-01");
   await expect(page.locator("[data-dag-projectbar-state]")).toHaveCount(0);
+  await expect(page.locator("[data-dag-fileline]")).toHaveCount(0);
 });

@@ -95,34 +95,9 @@ button.dag-task-pri:focus-visible { box-shadow: var(--focus-ring); }
 /* Read-only, it sits where the page column starts — `NoteMarkdown`'s article is that column and
    brings its own top padding, which the line takes the place of. */
 .dag-taskbar--read { gap: 6px; }
-.dag-note-view > .dag-taskbar--read { max-width: 820px; margin: 48px auto 0; padding: 0 54px 12px; box-sizing: border-box; border-bottom: none; }
+.dag-note-view > .dag-taskbar--read { border-bottom: none; }
 .dag-note-view > .dag-taskbar--read + .dag-note-view__page { padding-top: 12px; }
 .dag-print > .dag-taskbar--read { margin: 0 0 16px; padding: 0; border: none; }
-.dag-taskbar__status {
-  display: inline-flex;
-  padding: 2px;
-  background: var(--dag-color-paper100);
-  border: 1px solid var(--dag-color-outlineSoft);
-  border-radius: var(--dag-ui-radius-control);
-}
-.dag-taskbar__choice {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  font: inherit;
-  font-size: var(--chrome-text-sm);
-  font-weight: var(--dag-ui-weight-strong);
-  color: var(--dag-color-slate);
-  background: transparent;
-  border: none;
-  border-radius: var(--dag-ui-radius-control);
-  cursor: pointer;
-}
-.dag-taskbar__choice:hover:not(:disabled) { color: var(--dag-color-ink); }
-.dag-taskbar__choice[aria-checked="true"] { color: var(--dag-color-ink); background: var(--dag-color-paper); box-shadow: 0 0 0 1px var(--dag-color-outline); }
-.dag-taskbar__choice:focus-visible { box-shadow: var(--focus-ring-inset); }
-.dag-taskbar__choice:disabled { cursor: default; opacity: 0.6; }
 .dag-taskbar__due { display: inline-flex; align-items: center; gap: 6px; }
 .dag-taskbar__label { font-weight: var(--dag-ui-weight-strong); }
 .dag-taskbar__due input {
@@ -155,65 +130,16 @@ button.dag-task-pri:focus-visible { box-shadow: var(--focus-ring); }
 .dag-taskbar__untask:hover { color: var(--dag-color-ink); background: var(--dag-color-paper100); }
 
 /*
- * A task's, an event's and a project's properties as one list: a label column and a value
- * column, a row each, Notion's shape — where the three bars had each set their controls out in a row
- * of their own, with *Not a task* in among the values. The way back is in the top bar's `⋯` now.
- * Names grepped first: `dag-facts*` was nobody's (`dag-props` is the board panel's).
+ * A date in Details (`DateField` in `TaskPanel.tsx`): the browser's date input, which says *Empty*
+ * rather than `mm/dd/yyyy` until it is focused. Names grepped first: `dag-facts*` was nobody's.
  */
-.dag-taskbar.dag-facts {
-  display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
-  align-items: center;
-  gap: 2px 8px;
-}
-.dag-facts__label { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; color: var(--dag-color-slate); }
-/* The event bar's labels act on the value beside them; a read-only bar leaves them plain. */
-.dag-eventbar__label { cursor: pointer; }
-.dag-eventbar__label:hover { color: var(--dag-color-ink); }
-.dag-facts__label > svg { flex: none; color: var(--dag-color-muted); }
-.dag-facts__value { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 32px; min-width: 0; color: var(--dag-color-ink); }
-.dag-facts__value input[type="date"],
-.dag-facts__value input[type="time"],
-.dag-facts__value input[type="text"] {
-  font: inherit;
-  font-size: var(--chrome-text-md);
-  color: var(--dag-color-ink);
-  color-scheme: inherit;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--dag-ui-radius-control);
-  padding: 3px 8px;
-}
-/* A value that reads as text until the pointer offers to change it, Notion's property list. */
-.dag-facts__value input:hover:not(:disabled),
-.dag-facts__value input:focus-visible { background: var(--dag-color-paper100); }
-.dag-facts__value input::-webkit-calendar-picker-indicator { opacity: 0; cursor: pointer; }
-.dag-facts__value input:hover::-webkit-calendar-picker-indicator,
-.dag-facts__value input:focus-visible::-webkit-calendar-picker-indicator { opacity: 0.55; }
-.dag-facts__value input:focus-visible { box-shadow: var(--focus-ring); }
 .dag-facts__date { position: relative; display: inline-flex; }
-/* An empty date says *Empty*, in the label's colour, until it is focused and is a date input again. */
 .dag-facts__date--empty input { background: transparent; }
 .dag-facts__date--empty input:not(:focus)::-webkit-datetime-edit { color: transparent; }
 .dag-facts__date--empty input:not(:focus) { color: transparent; }
 .dag-facts__empty { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: var(--dag-color-slate); pointer-events: none; }
 .dag-facts__date--empty:focus-within .dag-facts__empty { display: none; }
 .dag-facts__date[data-late] input { color: var(--dag-color-dangerText); }
-.dag-facts .dag-taskbar__clear { margin-left: -4px; }
-.dag-projectbar.dag-facts .dag-projectbar__counts { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; color: var(--dag-color-slate); }
-@media (max-width: 719px) {
-  .dag-taskbar.dag-facts { grid-template-columns: 1fr; margin: 0 20px 20px; row-gap: 0; }
-  /* The title, the properties and the text on one edge, the page's 20px. */
-  .dag-note-title { width: calc(100% - 40px); margin: 0 20px 16px; }
-  .dag-note-view__page.dag-md { padding-inline: 20px; }
-  .dag-note-view > .dag-note-title--read,
-  .dag-note-view > .dag-taskbar--read { padding-inline: 20px; }
-  .dag-facts__label { min-height: 22px; margin-top: 6px; font-size: var(--chrome-text-sm); }
-  .dag-facts__value input[type="date"],
-  .dag-facts__value input[type="time"] { min-height: 40px; font-size: var(--chrome-text-lg); }
-  .dag-facts .dag-taskbar__status { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
-  .dag-facts .dag-taskbar__choice { justify-content: center; min-height: 38px; }
-}
 .dag-taskbar__clear:focus-visible,
 .dag-taskbar__untask:focus-visible { box-shadow: var(--focus-ring); }
 
@@ -229,8 +155,6 @@ button.dag-task-pri:focus-visible { box-shadow: var(--focus-ring); }
  */
 .dag-project-glyph,
 .dag-sidebar__project { flex: none; color: var(--dag-color-slate); }
-
-.dag-projectbar__what { display: inline-flex; align-items: center; gap: 6px; color: var(--dag-color-ink); }
 
 /*
  * The ten hues as swatches — `Palette` (`src/ui/Palette.tsx`), every colour choice in the chrome:
@@ -594,23 +518,6 @@ button.dag-task-pri:focus-visible { box-shadow: var(--focus-ring); }
 }
 .dag-projectbar__counts { display: inline-flex; align-items: center; gap: 12px; color: var(--dag-color-slate); }
 .dag-projectbar__count { display: inline-flex; align-items: center; gap: 4px; }
-/* What is wrong with a project, in words, under its tasks: in the value column, a line of its own (#719). */
-.dag-projectbar__problem { grid-column: -2 / -1; color: var(--dag-color-slate); }
-.dag-projectbar__tasks {
-  padding: 4px 10px;
-  font: inherit;
-  font-size: var(--chrome-text-sm);
-  font-weight: var(--dag-ui-weight-strong);
-  color: var(--dag-color-ink);
-  background: var(--dag-color-paper);
-  border: 1px solid var(--dag-color-outline);
-  border-radius: var(--dag-ui-radius-control);
-  cursor: pointer;
-}
-.dag-projectbar__tasks:hover { background: var(--dag-color-paper100); }
-.dag-projectbar__tasks:focus-visible { box-shadow: var(--focus-ring); }
-/* A project and a task bar on one note stack, and so do their read-only lines. */
-.dag-projectbar + .dag-taskbar { margin-top: -12px; }
 .dag-note-view > .dag-taskbar--read + .dag-taskbar--read { margin-top: 0; }
 
 .dag-project-chip {
@@ -1029,20 +936,15 @@ button.dag-tasks__pri:focus-visible { box-shadow: var(--focus-ring); }
   color: var(--dag-color-dangerText);
 }
 
-/* A task's own page (#311): its properties are the page's Details (#670, `22-details.css`), or —
-   with Details shut or a window too narrow for it — one line of pills under the title
-   (`TaskPropsLine`). `NoteView` draws one or the other. These are the parts both share. */
+/* A task's own page (#311): its properties are the page's Details (#670, `22-details.css`), and the
+   key few are words on the property line under the title whether Details is open or not (#679,
+   `TaskWords`, styled in `22-details.css`). These are the parts of Details' task section. */
 .dag-taskpanel__muted { color: var(--dag-color-slate); }
 .dag-taskpanel__distance { font-size: var(--chrome-text-sm); color: var(--dag-color-slate); white-space: nowrap; }
 .dag-taskpanel__distance[data-late] { color: var(--dag-color-dangerText); font-weight: var(--dag-ui-weight-strong); }
 /* A task's project line that names no project, or a milestone its project lacks, said in words (#719). */
 .dag-taskpanel__said { display: block; font-size: var(--chrome-text-sm); color: var(--dag-color-slate); }
 
-/* Folded: the properties as pills under the title, the New task dialog's. */
-.dag-taskline-pills { display: flex; margin: 0 54px 24px; padding-bottom: 16px; border-bottom: 1px solid var(--dag-color-outlineSoft); }
-.dag-taskline-pills .dag-tasks-pill:disabled { cursor: default; }
-.dag-taskline-pills .dag-tasks-pill[data-late] { color: var(--dag-color-dangerText); background: var(--dag-color-dangerSoft); border-color: var(--dag-color-dangerBorder); }
-.dag-taskline-pills .dag-tasks-pill[data-late] .dag-taskpanel__distance { color: inherit; }
 
 /* The status mark beside a task's title, in the gutter the text's blocks leave. */
 .dag-note-view__page--write { position: relative; }
@@ -1054,7 +956,6 @@ button.dag-tasks__pri:focus-visible { box-shadow: var(--focus-ring); }
 @media (max-width: 719px) {
   .dag-taskstep__at { display: none; }
   .dag-note-view__mark { left: 0; }
-  .dag-taskline-pills { margin-inline: 20px; }
 }
 
 /* The New task row (#311): the list's first line. The `+` and the title, then the pills; `N` at

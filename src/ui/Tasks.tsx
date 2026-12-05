@@ -72,7 +72,7 @@ import {
 } from "./TasksBar";
 import { DueLabel, PriorityMark, StatusButton, TaskGlyph } from "./TaskGlyph";
 import { PlanMark, usePlanNow } from "./TaskPlan";
-import { countLine, onTab, rememberOrder, TAB_LABEL, TABS, type Counted, type TaskTab } from "./taskModel";
+import { countLine, needsYou, onTab, rememberOrder, TAB_LABEL, TABS, waitingOn, type Counted, type TaskTab } from "./taskModel";
 import {
   leaf,
   placed,
@@ -824,11 +824,6 @@ function NoMatch({ words, tab, onClear, onAll }: { words: string; tab: TaskTab; 
     />
   );
 }
-
-/** The work came back and waits for the person (T6.2): said in words, where the date goes. */
-const waitingOn = (task: Task): boolean => task.state === "in-review" && !overdue(task);
-/** What makes a row need the person (#723): a date that has passed, or work that came back. */
-const needsYou = (task: Task): boolean => overdue(task) || waitingOn(task);
 
 /** The date slot: *Waiting for you* for work that came back, else the date, *Overdue* in words once late. */
 function DateSlot({ task }: { task: Task }) {

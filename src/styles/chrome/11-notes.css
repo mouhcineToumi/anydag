@@ -9,14 +9,25 @@
   overflow: auto;
   background: var(--dag-color-paper);
 }
+/*
+ * **The reading column** (#679, decision 4.0): a note's page — and a task's, a project's and an
+ * event's, which are notes — is the one column every text page shares, `--chrome-column` (650px),
+ * centred in what the page has and the same at every width. The column is the text's measure: the
+ * title, the property line and the words of the text all start and end on its edges. The gutter the
+ * editor keeps beside its blocks for their drag handles (`blocks.css`, 54px, the page's 20px under
+ * 720px) is outside it, as the page's padding, so the page's box is `content-box`: its width is the
+ * column, its padding the gutter. The editor and its stand-in reach back over the gutter they carry
+ * themselves.
+ */
+.dag-note-view { --chrome-note-gutter: 54px; }
 .dag-note-view__page {
-  max-width: 820px;
+  box-sizing: content-box;
+  max-width: var(--chrome-column);
   margin: 0 auto;
-  padding: 48px 0 160px;
+  padding: 48px var(--chrome-note-gutter) 160px;
 }
-/* The read-only page `?snapshot=1` draws is the board's own Markdown; it wants the gutter the
-   editor gives its blocks. */
-.dag-note-view__page.dag-md { padding-inline: 54px; }
+.dag-note-view__page > .dag-note-view__editor,
+.dag-note-view__page > .dag-note-view__first { margin-inline: calc(-1 * var(--chrome-note-gutter)); }
 /* The same drawing, standing in for the editor until it is up (#120): inside the editor's page, so
    only the gutter is the article's own. Names grepped first: `dag-note-view__first`,
    `dag-note-view__editor` and `data-dag-note-first` were unclaimed. */
@@ -29,8 +40,8 @@
 .dag-note-view__page--write {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
-  box-sizing: border-box;
+  /* The window's height less the 48px above the title: the page's box is the column's (`content-box`). */
+  min-height: calc(100% - 48px);
   padding-bottom: 0;
 }
 .dag-note-view__page--write > .dag-note-view__editor:not([hidden]) {
@@ -43,15 +54,15 @@
   cursor: text;
 }
 /* A note's title, at the top of its page: Notion's page title. The field and the read-only
-   heading are one class, so a picture of a note is laid out exactly as the page is. It sits in the
-   editor's own 54px gutter, as the task bar under it does, and is a size up from the Markdown ramp's
-   largest heading so a `# Heading` in the text never reads as the title. Names grepped first:
+   heading are one class, so a picture of a note is laid out exactly as the page is. It starts on the
+   reading column's edge, as the property line under it and the text do, and is a size up from the
+   Markdown ramp's largest heading so a `# Heading` in the text never reads as the title. Names grepped first:
    `dag-note-title`, `data-dag-note-title` and `data-dag-note-title-read` were unclaimed. */
 .dag-note-title {
   display: block;
   box-sizing: border-box;
-  width: calc(100% - 108px);
-  margin: 0 54px 20px;
+  width: 100%;
+  margin: 0 0 20px;
   padding: 0;
   border: 0;
   outline: none;
@@ -72,8 +83,15 @@
 .dag-note-title::placeholder { color: var(--dag-color-slate); }
 .dag-note-title[readonly] { cursor: default; }
 .dag-note-title--read[data-untitled] { color: var(--dag-color-slate); }
-/* Read-only it heads the column `NoteMarkdown`'s article is, which brings its own top padding. */
-.dag-note-view > .dag-note-title--read { max-width: 820px; width: auto; margin: 48px auto 0; padding: 0 54px 12px; }
+/* Read-only it heads the column `NoteMarkdown`'s article is, which brings its own top padding: the
+   same column, its gutter the page's padding, as the read-only lines under it are. */
+.dag-note-view > .dag-note-title--read, .dag-note-view > .dag-taskbar--read {
+  box-sizing: content-box;
+  max-width: var(--chrome-column);
+  margin: 48px auto 0;
+  padding: 0 var(--chrome-note-gutter) 12px;
+}
+.dag-note-view > .dag-note-title--read { width: auto; }
 .dag-note-view > .dag-note-title--read + .dag-taskbar--read { margin-top: 0; }
 .dag-note-view > .dag-note-title--read + .dag-note-view__page { padding-top: 12px; }
 
@@ -551,3 +569,8 @@ html[data-dag-locked] .dag-connect-handle { display: none; }
   .dag-print .dag-md table { overflow: visible; border-radius: 0; }
 }
 
+
+/* Under 720px the gutter beside the column is the page's own 20px, as the editor's is (`blocks.css`). */
+@media (max-width: 719px) {
+  .dag-note-view { --chrome-note-gutter: 20px; }
+}
