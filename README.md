@@ -1,19 +1,20 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wordmark-dark.svg">
-    <img src="docs/assets/wordmark-light.svg" alt="AnyDag" width="300">
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/wordmark-dark.svg">
+    <img src="site/assets/wordmark-light.svg" alt="AnyDag" width="300">
   </picture>
 </p>
 
+<h1 align="center">Everything you learn and make,<br> in one folder.</h1>
+
 <p align="center">
-  <strong>A private workspace to learn, grow and create.</strong><br>
-  Notes, mind maps, quizzes, tables, tasks and a calendar, all in one desktop app.<br>
-  Your work stays in a folder on your computer, as plain files. No account, no cloud.
+  AnyDag is a free desktop app for notes, diagrams, quizzes, tables and tasks. They are plain files on
+  your computer, with no account.
 </p>
 
 <p align="center">
   <a href="https://anydag.com"><strong>anydag.com</strong></a> ·
-  <a href="https://github.com/mouhcineToumi/anydag/releases/latest">Download</a> ·
+  <a href="#download-anydag">Download</a> ·
   <a href="docs/guide/getting-started.md">Getting started</a> ·
   <a href="docs/guide/README.md">Guide</a>
 </p>
@@ -24,144 +25,164 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/mouhcineToumi/anydag"></a>
 </p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/note-dark.png">
-  <img src="docs/assets/screenshots/note-light.png" alt="A study note in AnyDag, with a sidebar listing notes, a mind map, a quiz and a reading list">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/pictures/window-paper-dark-desktop.webp">
+    <img src="site/assets/pictures/window-paper-desktop.webp" alt="AnyDag open on the board Map of learning: a mind map of how to learn anything, a note card on why to draw a map and a study-plan timeline, with the vault's files in the sidebar." width="1200" height="760">
+  </picture>
+</p>
 
-## Why AnyDag
+## Write notes that stay Markdown.
 
-Learning something, or making something, takes more than one kind of page. You read and take notes,
-map out how the ideas connect, test yourself until they stick, track what to do next, and keep the
-sources together. Most people spread that across four or five apps.
+Headings, checklists, equations, pictures and PDFs, in a block editor. Every note is a .md file that
+any other editor can open.
 
-AnyDag keeps it in one place, and every piece links to every other:
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/pictures/note-paper-dark-desktop.webp">
+    <img src="site/assets/pictures/note-paper-desktop.webp" alt="The note How memory works in its reading column: the forgetting curve, its equation and a checklist, with Details open on the three files that link to it." width="1200" height="440">
+  </picture>
+</p>
 
-- **Write** notes, with headings, checklists, equations, pictures and PDFs.
-- **Connect** them with `[[links]]` that survive renames, and see what links back to each page.
-- **Think visually** on an infinite canvas: mind maps, timelines, flowcharts and charts that lay
-  themselves out.
-- **Remember** what you learn with quizzes made from your notes and a Mistakes list that brings back
-  what you got wrong.
-- **Organise** reading lists and trackers in tables, and plans in tasks, projects and a calendar.
-- **Bring your own AI**, if you want it: ask questions about your notes, or have it draft a quiz or
-  a diagram, using your own Claude Code, OpenCode, Codex or API key.
+## Connect them, and see every link.
 
-It is for students, self-learners, researchers, writers, and anyone who keeps notes and wants them to
-add up to something.
+Link notes with [[double brackets]]. A link survives a rename, every file shows what links back to
+it, and the Graph draws the whole vault.
 
-## A look around
+<p align="center">
+  <img src="site/assets/pictures/graph-desktop.webp" alt="The Graph of the study vault: several hundred notes drawn as white dots joined by their links, gathered into clusters around a few large hubs." width="1920" height="620">
+</p>
 
-**Map out a subject.** A board holds mind maps, timelines, notes and pictures side by side, and
-the diagrams arrange themselves.
+## Map it out in diagrams that lay themselves out.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/board-dark.png">
-  <img src="docs/assets/screenshots/board-light.png" alt="A board with a mind map of how to learn and a study-plan timeline">
-</picture>
+Write what is in a diagram and AnyDag decides where everything goes. Fourteen types, from mind maps
+and timelines to ERDs, sequence diagrams and C4.
 
-**Test yourself.** Turn notes into a quiz, practise it, and let Mistakes bring back the questions you
-missed until you get them right.
+```erd
+entity workspace { id uuid pk; slug text }
+entity app_user  { id uuid pk; workspace_id fk; email text }
+entity document  { id uuid pk; workspace_id fk; name text }
+entity candidate { id uuid pk; document_id fk; status text }
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/quiz-dark.png">
-  <img src="docs/assets/screenshots/quiz-light.png" alt="Practising a quiz: a question answered correctly, with its explanation">
-</picture>
+workspace ||--o{ app_user
+workspace ||--o{ document
+document  ||--o{ candidate
+```
 
-**Keep track.** Tables for reading lists and trackers; tasks, projects and a calendar for what comes next.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/pictures/erd-paper-dark-desktop.webp">
+    <img src="site/assets/pictures/erd-paper-desktop.webp" alt="The diagram that text draws, Data model: the tables workspace, app_user, document and candidate with their columns, joined by their keys." width="776" height="728">
+  </picture>
+</p>
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/assets/screenshots/table-light.png" alt="A reading-list table"></td>
-    <td width="50%"><img src="docs/assets/screenshots/tasks-light.png" alt="The Tasks page"></td>
-  </tr>
-</table>
+## Remember it with quizzes made from your notes.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/calendar-dark.png">
-  <img src="docs/assets/screenshots/calendar-light.png" alt="The week view of the calendar, with lectures, a study group and tasks that are due">
-</picture>
+Turn a note into a quiz and practise it. Mistakes brings back the questions you got wrong until they
+stay.
 
-**Light or dark.** Four themes: paper, paper-dark, neutral and neutral-dark.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/pictures/quiz-paper-dark-desktop.webp">
+    <img src="site/assets/pictures/quiz-paper-desktop.webp" alt="The quiz Memory basics on question 2, which practice makes a memory last longest: Spaced repetition is chosen and right, with the explanation under it." width="720" height="520">
+  </picture>
+</p>
 
-<table>
-  <tr>
-    <th width="50%">Light</th>
-    <th width="50%">Dark</th>
-  </tr>
-  <tr>
-    <td><img src="docs/assets/screenshots/board-light.png" alt="A board in the light theme"></td>
-    <td><img src="docs/assets/screenshots/board-dark.png" alt="A board in the dark theme"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/assets/screenshots/note-light.png" alt="A note in the light theme"></td>
-    <td><img src="docs/assets/screenshots/note-dark.png" alt="A note in the dark theme"></td>
-  </tr>
-</table>
+## Plan the week from the same files.
 
-## Your work, your files
+A task is a note with a status, so it holds the material it needs. Group tasks into projects, and see
+what is due on the calendar.
 
-- **Everything is a plain file** in a folder you choose: notes are Markdown, and so are boards,
-  quizzes and tables. Back it up, put it in git, open it in another editor, or leave and keep it all.
-  What each file means is written down in an [open spec](spec/README.md), so other tools can read
-  and write them too.
-- **Nothing leaves your computer** unless you ask. There is no account and no cloud.
-- **Nothing is lost by accident.** Deleted files wait thirty days in the trash, and a read-only lock
-  stops stray edits.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/pictures/tasks-paper-dark-desktop.webp">
+    <img src="site/assets/pictures/tasks-paper-desktop.webp" alt="A team's tasks as a board, one column per state from Inbox to Cancelled; Migrate the sessions table is due on Tuesday 10 November and Review the login flow today." width="1200" height="640">
+  </picture>
+</p>
 
-## Install
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/pictures/week-paper-dark-desktop.webp">
+    <img src="site/assets/pictures/week-paper-desktop.webp" alt="The week of 9 to 15 November 2026 on the calendar: a standup each morning, planning, a deploy and a sprint review, with the tasks due that week in the all-day row." width="900" height="640">
+  </picture>
+</p>
 
-Download the file for your system from the [latest release](https://github.com/mouhcineToumi/anydag/releases/latest):
+## It is a folder, and it is yours.
+
+Open it in another editor, back it up, put it in git. Nothing leaves your computer unless you ask.
+
+If AnyDag ever stops being free, the code you already have still is.
+
+- **Licence:** MIT.
+- **Account:** none.
+- **Cloud:** none.
+- **Paywall:** none planned.
+- **Files:** Markdown, in your folder.
+
+## Your agent can write it too.
+
+Everything the app can do, an agent can do through the MCP server. AnyDag runs on the Claude Code,
+OpenCode or Codex you already use, or an API key. Every AI feature can be turned off.
+
+```bash
+claude mcp add anydag -- anydag mcp --vault ~/Notes
+
+> draw the login flow as a sequence diagram
+```
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/pictures/sequence-paper-dark-desktop.webp">
+    <img src="site/assets/pictures/sequence-paper-desktop.webp" alt="The sequence diagram that came back, Sign-in: the browser posts to the API, the API asks Auth to verify the password, Auth reads the user from the database and returns a session token, and the API sets the cookie." width="1424" height="669">
+  </picture>
+</p>
+
+## Download AnyDag.
+
+Version 0.9.0, MIT licensed. Prefer the terminal? `anydag serve ~/Notes` opens the same workspace in
+your browser.
 
 | System | File |
 |---|---|
-| Linux (x64) | `AnyDag-<version>.AppImage` |
-| Windows (x64) | `AnyDag-Setup-<version>.exe` |
-| macOS, Apple Silicon | `AnyDag-<version>-arm64.dmg` |
-| macOS, Intel | `AnyDag-<version>-x64.dmg` |
+| Linux (x64) | [`AnyDag.AppImage`](https://github.com/mouhcineToumi/anydag/releases/latest/download/AnyDag.AppImage) |
+| Windows (x64) | [`AnyDag-Setup.exe`](https://github.com/mouhcineToumi/anydag/releases/latest/download/AnyDag-Setup.exe) |
+| macOS, Apple Silicon | [`AnyDag-arm64.dmg`](https://github.com/mouhcineToumi/anydag/releases/latest/download/AnyDag-arm64.dmg) |
+| macOS, Intel | [`AnyDag-x64.dmg`](https://github.com/mouhcineToumi/anydag/releases/latest/download/AnyDag-x64.dmg) |
 
-**0.1.0 shipped for Linux only; the next release adds Windows and macOS.** The builds are not signed with a certificate yet, so Windows and macOS ask once before they open the
+The builds are not signed with a certificate yet, so Windows and macOS ask once before they open the
 app. [Getting started](docs/guide/getting-started.md#install) has the steps for each system.
 
-## Learn more
+**Light or dark:** four themes, Paper, Paper Dark, Neutral and Neutral Dark.
 
-The [guide](docs/guide/README.md) has one page per topic:
-
-| Topic | Read |
-|---|---|
-| Install, your first folder, search and shortcuts | [Getting started](docs/guide/getting-started.md) |
-| Writing, linking, equations, attachments | [Notes](docs/guide/notes.md) |
-| Mind maps, timelines, flowcharts, charts, sketches | [Boards and diagrams](docs/guide/boards.md) |
-| Practising and the Mistakes run | [Quizzes](docs/guide/quizzes.md) |
-| Reading lists, trackers, CSV | [Tables](docs/guide/tables.md) |
-| To-dos, projects, events | [Tasks, projects and the calendar](docs/guide/tasks-and-calendar.md) |
-| The Assistant, prompt cards, AI agents and the `anydag` command | [AI and agents](docs/guide/ai.md) |
-| Your files, the trash, the lock | [Your files](docs/guide/files.md) |
-
-## For developers
+## Build from source
 
 AnyDag is TypeScript, React, Hono and Electron, in one repository. With Node 24.7 or later:
 
 ```bash
-npm install
+npm ci               # dependencies, and the git hooks
 npm run dev          # the app on a development vault: http://localhost:3500/?board=demo
 npm run desktop:dev  # the desktop app on the same code
 npm run checks       # lint, typechecks, contracts and unit tests (what every commit runs)
 ```
 
-- [CONTRIBUTING.md](CONTRIBUTING.md): set-up, branches, the issue workflow and what a pull request
-  needs. [AGENTS.md](AGENTS.md) is the short version for AI coding agents.
-- [`docs/architecture/`](docs/architecture/README.md): how the code is built, one file per area.
-- [`docs/dsl/`](docs/dsl/): the diagram language, one page per diagram type.
-- [`spec/`](spec/README.md): the file formats as a versioned spec, with a conformance suite any
-  implementation can run.
-- [`docs/RELEASING.md`](docs/RELEASING.md): how releases and nightlies are cut.
-- [SECURITY.md](SECURITY.md): report a vulnerability privately, not in an issue.
-- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): how we treat each other.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the full workflow: setup, branches, the issue workflow and
+what a pull request needs. [AGENTS.md](AGENTS.md) is the short version for AI coding agents.
+
+## Learn more
+
+- [The guide](docs/guide/README.md): using the app, one page per topic.
+- [Architecture](docs/architecture/README.md): how the code is built, one file per area.
+- [Diagram language](docs/dsl/): the grammar, one page per diagram type.
+- [The file-format spec](spec/README.md): every format, with a conformance suite.
+- [Releasing](docs/RELEASING.md): how releases and nightlies are cut.
+
+## Contributing
 
 Issues and pull requests are welcome. Open an issue first and wait for it to be marked
-`status: ready`.
+`status: ready`, then say you are on it. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest,
+[SECURITY.md](SECURITY.md) is for a vulnerability reported privately, and
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) says how we treat each other.
 
 ## Licence
 
-[MIT](LICENSE). The bundled icon sets keep their own licences; see `icons/NOTICE`.
+[MIT](LICENSE). The bundled icon sets keep their own licences; see [icons/NOTICE](icons/NOTICE).
