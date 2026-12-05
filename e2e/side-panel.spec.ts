@@ -104,6 +104,134 @@ test("at 1440px with the panel open the page keeps 808px, whichever tenant holds
   expect((await rightPanels(page)).map((p) => p.what)).toEqual(["[data-dag-assistant-panel]"]);
 });
 
+test("opening the panel lays the page out once, and the panel moves over that one new width", async ({ page }) => {
+  /*
+   * Decisions 6.0 and 6.1: the page under a panel does not animate its own width. The panel's
+   * entrance is a `transform` (and a fade), so the column takes its 360px in the layout in one
+   * frame; the canvas beside it is measured once, not every frame. `--canvas-w` is the width `App`
+   * publishes from its ResizeObserver — one write is one layout of the page's column, and a width
+   * transition would write it on every frame. It guards against a regression rather than proving
+   * #682: before this issue nothing animated the width either.
+   */
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await board(page, true);
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      canvasWidths: string[];
+      restoreSetProperty?: typeof CSSStyleDeclaration.prototype.setProperty;
+    };
+    w.canvasWidths = [];
+    const body = document.querySelector<HTMLElement>(".dag-body")!;
+    const proto = CSSStyleDeclaration.prototype;
+    w.restoreSetProperty = proto.setProperty;
+    proto.setProperty = function (this: CSSStyleDeclaration, name: string, value: string, priority?: string) {
+      if (name === "--canvas-w" && this === body.style) w.canvasWidths.push(value);
+      return w.restoreSetProperty!.call(this, name, value, priority);
+    };
+  });
+
+  await details(page).click();
+  await expect(frame(page)).toHaveAttribute("data-dag-sidepanel", "details");
+  /* Let the entrance finish, then a frame for the ResizeObserver's one answer. */
+  await frame(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+
+  const widths = await page.evaluate(() => {
+    const w = window as unknown as {
+      canvasWidths: string[];
+      restoreSetProperty?: typeof CSSStyleDeclaration.prototype.setProperty;
+    };
+    CSSStyleDeclaration.prototype.setProperty = w.restoreSetProperty!;
+    return w.canvasWidths;
+  });
+  expect(widths.length).toBeGreaterThan(0);
+  /* One callback can carry the canvas and the body in the same frame; two is the ceiling. */
+  expect(widths.length).toBeLessThanOrEqual(2);
+  expect(new Set(widths).size).toBe(1);
+});
+
+test("a tab or a file row changes at once; only a hover fill fades", async ({ page }) => {
+  /*
+   * Decisions 6.0 and 6.1: the 120ms fill is under the pointer. The transition belongs to `:hover`,
+   * so becoming the front tab or the current file row is instant, even while the pointer is on it;
+   * only a row that is merely hovered reads the fast duration.
+   */
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await board(page, true);
+
+  const current = page.locator(".dag-sidebar__row--on").first();
+  await expect(current).toBeVisible();
+  expect(await current.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
+
+  /* A hover fill still moves, at the fast token; selecting that row makes it instant. */
+  const other = page.locator('.dag-sidebar__row[data-dag-sidebar-file$="/job"]');
+  await other.hover();
+  expect(await other.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0.12s");
+  await other.click({ modifiers: ["Control"] });
+  const selected = page.locator('.dag-sidebar__line[aria-selected="true"] > .dag-sidebar__row');
+  await expect(selected).toHaveCount(1);
+  expect(await selected.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
+
+  /* A tab change: the new front tab is selected and still under the pointer. */
+  await page.locator("[data-dag-doctab-new]").click();
+  await expect(page.locator("[data-dag-welcome]")).toBeVisible();
+  await page.locator("[data-dag-doctab]").first().click();
+  await expect(page.locator('[data-dag-item="a"]')).toBeVisible({ timeout: 10_000 });
+  const front = page.locator('[data-dag-doctab][aria-selected="true"]');
+  await expect(front).toBeVisible();
+  expect(await front.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
+});
+
+test("a tab brought forward with Details open does not play the arrival", async ({ page }) => {
+  test.setTimeout(60_000);
+  /*
+   * A task's properties are its Details and are open by preference, so going Home and coming back
+   * un-hides the frame. That is a page arriving, not a press: `Shell` sets `data-dag-arriving` only
+   * when the tenant opens on the page already in front. Record every entrance the frame starts, so
+   * a 160ms one cannot be missed.
+   */
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/?note=${name("job")}`);
+  await expect(page.locator(`[data-dag-note-view="${name("job")}"][data-dag-ready]`)).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(frame(page)).toHaveAttribute("data-dag-sidepanel", "details");
+  await expect(frame(page)).toBeVisible();
+  await page.evaluate(() => {
+    const w = window as unknown as { panelAnimations: string[] };
+    w.panelAnimations = [];
+    const el = document.querySelector(".dag-sidepanel")!;
+    el.addEventListener("animationstart", (e) => {
+      if (e.target === el) w.panelAnimations.push((e as AnimationEvent).animationName);
+    });
+  });
+
+  /* Home in front shuts the panel; the task keeps its properties open on its tab. */
+  await page.locator("[data-dag-doctab-new]").click();
+  await expect(page.locator("[data-dag-welcome]")).toBeVisible();
+  await expect(frame(page)).toBeHidden();
+
+  /* Back on the task, the properties un-hide the panel and start nothing. */
+  await page.locator("[data-dag-doctab]").first().click();
+  await expect(page.locator(`[data-dag-note-view="${name("job")}"][data-dag-ready]`)).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(frame(page)).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { panelAnimations: string[] }).panelAnimations)).toEqual([]);
+
+  /* And the press on the page in front is still an arrival: the rule was narrowed, not removed. */
+  await page.evaluate(() => {
+    (window as unknown as { panelAnimations: string[] }).panelAnimations = [];
+  });
+  await details(page).click();
+  await expect(frame(page)).toBeHidden();
+  await details(page).click();
+  await expect(frame(page)).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { panelAnimations: string[] }).panelAnimations))
+    .toEqual(["dag-arrive-right"]);
+});
+
 test("one tenant at a time: the open one's button closes the panel, the other's swaps it", async ({ page }) => {
   await board(page);
 

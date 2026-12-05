@@ -345,6 +345,7 @@ export function Library({
   editor,
   saved,
   focusSearch,
+  arriving,
   escapeRef,
   onClose,
   onPlaced,
@@ -353,6 +354,8 @@ export function Library({
   saved: Component[];
   /** Set when a person asked for the tray just now, so its search takes the caret. Read once. */
   focusSearch: MutableRefObject<boolean>;
+  /** A person opened it, not a remembered flag or a save: only then does it rise (#682). */
+  arriving: boolean;
   escapeRef: TrayEscape;
   onClose(): void;
   /** A component landed: the tray goes and the board takes the focus. */
@@ -519,6 +522,7 @@ export function Library({
         ref={tray}
         className="dag-library"
         data-dag-library=""
+        data-dag-arriving={arriving ? "" : undefined}
         role="dialog"
         aria-label="Component library"
         onKeyDown={(e) => {

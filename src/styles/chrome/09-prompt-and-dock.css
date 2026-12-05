@@ -107,7 +107,7 @@
 .dag-prompt__diags { margin: 4px 0 0; padding-left: 18px; font-size: var(--chrome-text-sm); line-height: 1.45; color: var(--dag-color-slate); }
 .dag-prompt__diags code { font-family: var(--dag-font-mono); font-size: var(--chrome-text-xs); }
 .dag-prompt__acts { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
-.dag-prompt__spin { animation: dag-prompt-spin 0.9s linear infinite; }
+.dag-prompt__spin { animation: dag-prompt-spin var(--motion-spin) linear infinite; }
 @keyframes dag-prompt-spin { to { transform: rotate(360deg); } }
 /* ---- the problems dock ---- */
 

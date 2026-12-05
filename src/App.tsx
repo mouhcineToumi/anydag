@@ -3038,7 +3038,10 @@ function BoardApp({
     },
     [showLibrary],
   );
-  const closeLibrary = useCallback(() => showLibrary(false), [showLibrary]);
+  const closeLibrary = useCallback(() => {
+    libraryAsked.current = false;
+    showLibrary(false);
+  }, [showLibrary]);
   const toggleLibrary = useCallback(() => setLibrary((v) => ((libraryAsked.current = !v), writeFlag(LIBRARY, !v), !v)), []);
 
   const [help, setHelp] = useState(false);
@@ -3939,6 +3942,7 @@ function BoardApp({
             editor={editor}
             saved={savedComponents}
             focusSearch={libraryAsked}
+            arriving={libraryAsked.current}
             escapeRef={trayEscape}
             onClose={closeLibrary}
             onPlaced={() => (focusBoard(), closeLibrary())}

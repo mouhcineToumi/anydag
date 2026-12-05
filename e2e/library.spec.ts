@@ -76,6 +76,19 @@ async function cardAt(page: Page, id: string) {
   return { x: b.x + 30, y: b.y + 15 };
 }
 
+test("a remembered tray comes back without rising; opening it does rise", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("dag:library", "1"));
+  await page.goto(`/?board=${name}`);
+  await expect(tray(page)).toBeVisible({ timeout: 20_000 });
+  /* A flag brought it back, not a press: no entrance. */
+  await expect(tray(page)).not.toHaveAttribute("data-dag-arriving", "");
+
+  await toggle(page).click();
+  await expect(tray(page)).toHaveCount(0);
+  await openTray(page);
+  await expect(tray(page)).toHaveAttribute("data-dag-arriving", "");
+});
+
 test("the pointer opens the tray from the dock, searches it and closes it", async ({ page }) => {
   await open(page);
   await expect(tray(page)).toHaveCount(0);

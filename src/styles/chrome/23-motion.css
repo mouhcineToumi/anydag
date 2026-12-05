@@ -1,13 +1,121 @@
 /*
- * Motion, from one place (#206). Every transition and entrance in the chrome reads
- * `--dag-ui-motion-fast` or `--dag-ui-motion-base` with `--dag-ui-motion-ease`, so asking the
- * system for less motion is answered here once rather than in a block beside each rule (there were
- * eight). The two durations go to 0: `!important` because the theme writes them on `<html>`'s own
- * style, which an ordinary rule cannot outrank. What turns rather than moves — the three spinners —
- * and the *Saved* tick's timed fade have a period, not a duration, so they stop instead; the tick
- * then stays, which is the version of "it saved" that does not move. **It is the last rule in the
- * file on purpose**: a spinner's own `animation` is the same specificity, and the later rule wins.
+ * Motion, from one place (#206, decisions 6.0 and 6.1). Every transition and entrance in the
+ * chrome reads a name: `--dag-ui-motion-fast` or `--dag-ui-motion-base` with
+ * `--dag-ui-motion-ease` for anything that moves, so asking the system for less motion is answered
+ * here once rather than in a block beside each rule (there were eight). The two durations go to 0:
+ * `!important` because the theme writes them on `<html>`'s own style, which an ordinary rule cannot
+ * outrank. What turns rather than moves — the three spinners — the *Saved* tick's timed fade, the
+ * refusal's shake and a new row's highlight have a period, not an arrival duration, so they stop
+ * instead; the tick then stays, which is the version of "it saved" that does not move.
+ *
+ * **What arrives moves; what a person did to their own content does not** (#682). The side panel,
+ * a drawer, a sheet, the dock's tray and a toast arrive from the edge they belong to in the base
+ * duration; a menu, a tooltip and a fill under the pointer fade in the fast one. A tab, a page or a
+ * view change, selecting, typing and a list after a sort are instant — no rule here may put a
+ * transition on them. The page under a panel is redrawn once at its new width, never animated: the
+ * panel moves with `transform` and takes its width in the layout, once.
+ *
+ * **It is the last rule in the file on purpose**: a spinner's own `animation` is the same
+ * specificity, and the later rule wins.
  */
+
+/* The five times that are a period or an answer rather than an arrival: 0.9s and 1.2s while work
+   is in flight, the saved tick's 1.5s, a refusal's 0.32s and a new row's 1.6s highlight. They are
+   the values the chrome already typed, named here so no rule types a time and
+   `check:literals.mjs` can refuse a sixth. They are not a third arrival duration. */
+:root {
+  --motion-spin: 0.9s;
+  --motion-spin-sync: 1.2s;
+  --motion-saved: 1.5s;
+  --motion-shake: 0.32s;
+  --motion-fresh: 1.6s;
+}
+
+/* An arrival from the right (the side panel), from the foot (a sheet, the tray) or a fade (a
+   menu, a tooltip). The edge each one belongs to is what says where it came from. */
+@keyframes dag-arrive-right {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dag-arrive-foot {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dag-arrive-up {
+  from { transform: translateY(8px); }
+  to { transform: none; }
+}
+@keyframes dag-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/*
+ * The side panel is always mounted (a page's Details needs somewhere to draw from the first frame),
+ * so its entrance keys on `data-dag-arriving`, which `Shell` sets only when the tenant is opened on
+ * the page already in front. A tab brought forward with its Details open un-hides the frame, but
+ * that is a page arriving, not a press, and it does not slide. Switching tenants leaves the frame
+ * where it is: it is one panel, and only what it holds changed. On a phone the panel is the window's
+ * sheet and arrives from the foot instead.
+ */
+.dag-sidepanel[data-dag-arriving] {
+  animation: dag-arrive-right var(--dag-ui-motion-base) var(--dag-ui-motion-ease);
+}
+@media (max-width: 719px) {
+  .dag-sidepanel[data-dag-arriving] { animation-name: dag-arrive-foot; }
+}
+
+/* The dock's tray rises from the dock, at the foot of the drawing, when a person opens it — not
+   when a remembered flag brings it back on a reload. It has no opacity in its entrance:
+   `data-dag-library-aside` fades it out for a drag, and an animation that owned opacity would put
+   it back for the frame it runs. */
+.dag-library[data-dag-arriving] {
+  animation: dag-arrive-up var(--dag-ui-motion-base) var(--dag-ui-motion-ease);
+}
+
+/* A menu and a tooltip are a fade, not a journey: both open where they belong. BlockNote's own
+   menus are Mantine's and already fade through their inline styles, so the rule stays the chrome's. */
+[role="menu"]:not(.mantine-Menu-dropdown),
+.dag-tip__bubble {
+  animation: dag-fade-in var(--dag-ui-motion-fast) var(--dag-ui-motion-ease);
+}
+
+/*
+ * A fill under the pointer fades at the fast duration, and only under the pointer. The transition
+ * belongs to `:hover`, never to the element: a tab, a page or a selection change is a state change,
+ * and a transition on the element would fade the old state out and the new one in over 120ms. The
+ * stateful controls also exclude the current, pressed or selected state, so becoming one is instant
+ * even while the pointer is on it. The fill is the background only; the words do not catch up.
+ * `:where()` keeps this at no specificity, so a control that animates a transform of its own (a
+ * switch, a chevron, a twisty) still draws its rule.
+ */
+:where(
+  .dag-button,
+  .dag-icon,
+  .dag-more__item,
+  .dag-grid__menu-item,
+  .dag-sidebar__tool,
+  .dag-sidebar__logo,
+  .dag-sidebar-toggle,
+  .dag-sidebar__account,
+  .dag-windowrow__fold,
+  .dag-doctabs__close,
+  .dag-component
+):hover:not([aria-pressed="true"]):not([aria-expanded="true"]):not([aria-checked="true"]):not(.dag-icon--on) {
+  transition: background-color var(--dag-ui-motion-fast) var(--dag-ui-motion-ease);
+}
+
+/* The tab and the file row are the states the issue names: hover moves the fill, and being the
+   front, current or selected one never does. */
+.dag-doctabs__tab:hover:not([aria-selected="true"]) {
+  transition: background-color var(--dag-ui-motion-fast) var(--dag-ui-motion-ease);
+}
+.dag-sidebar__row:hover:not(.dag-sidebar__row--on):not([aria-current="page"]):not(
+    .dag-sidebar__line[aria-selected="true"] > .dag-sidebar__row
+  ) {
+  transition: background-color var(--dag-ui-motion-fast) var(--dag-ui-motion-ease);
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --dag-ui-motion-fast: 0ms !important;

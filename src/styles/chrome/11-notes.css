@@ -394,7 +394,7 @@
   white-space: nowrap;
 }
 .dag-readonly__pill > svg { flex: none; color: var(--dag-color-slate); }
-.dag-readonly__pill--shake { animation: dag-readonly-shake 0.32s ease; }
+.dag-readonly__pill--shake { animation: dag-readonly-shake var(--motion-shake) ease; }
 @keyframes dag-readonly-shake {
   0%, 100% { transform: translateX(0); }
   20% { transform: translateX(-3px); }

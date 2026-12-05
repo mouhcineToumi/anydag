@@ -92,8 +92,8 @@ export function StateForm({
  * never draws, which is the point: a local file is read before a placeholder could be read.
  *
  * The beat is `LOADING_BEAT_MS`, beside the tooltip's delay in `tooltipPlace.ts`, because the two
- * are the same promise: long enough that a fast answer does not flash. Depth 6 (#682) owns the one
- * number.
+ * are the same promise: long enough that a fast answer does not flash. Depth 6 (#682) settled it at
+ * 400 ms.
  */
 export function LoadingLine({ label, className, data }: { label: ReactNode; className?: string; data?: Data }) {
   const shown = useAfterBeat();

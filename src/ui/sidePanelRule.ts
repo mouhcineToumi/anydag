@@ -26,6 +26,18 @@ export function tenantOf(now: Wants): Tenant | null {
 }
 
 /**
+ * Whether the panel's entrance plays on this render (#682): only when a tenant opens on the page
+ * already in front. A tab brought forward with its Details open, or a page with no Details at all,
+ * changes `page`; that is a page arriving, not a press, and it un-hides the frame without moving
+ * it. The Assistant has no page of its own, so its own false-to-true is a press.
+ */
+export function isArrival(was: Wants, now: Wants): boolean {
+  if (tenantOf(now) === null || tenantOf(was) !== null) return false;
+  if (now.assistant && !was.assistant) return true;
+  return now.details && !was.details && now.page !== null && now.page === was.page;
+}
+
+/**
  * Which tenant gives the panel up, when both want it now — `null` while only one does.
  *
  * The one that just asked wins, as pressing the other button swaps the tenant:

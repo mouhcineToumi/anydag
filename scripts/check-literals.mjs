@@ -139,8 +139,77 @@ const STRUCTURAL = {
   "border-radius": /^(?:0|inherit|initial|unset|50%)$/,
   "box-shadow": /^(?:none|inherit|initial|unset)$/, // and see `isRing` below
   "z-index": /^(?:auto|-?\d)$/,
-  transition: /^(?:none|inherit|initial|unset)$|^(?:(?!\d*\.?\d+m?s\b).)*$/,
+  transition: /^(?:none|inherit|initial|unset)$/,
 };
+/* A transition and an animation read a movement name, never a number typed beside one: the two
+   arrival durations are `--dag-ui-motion-fast`/`-base`, the one easing is `-ease`, and the periods
+   that are not arrivals are the five chrome-local names in `23-motion.css` (#682). Only those are
+   allowed — a `var(--motion-…)` is not a licence to add a third duration under another name — and
+   the declaration itself is checked against its value. */
+const MOTION_PART = "src/styles/chrome/23-motion.css";
+const PERIODS = {
+  "--motion-spin": "0.9s",
+  "--motion-spin-sync": "1.2s",
+  "--motion-saved": "1.5s",
+  "--motion-shake": "0.32s",
+  "--motion-fresh": "1.6s",
+};
+const MOTION = new Set([
+  "var(--dag-ui-motion-fast)",
+  "var(--dag-ui-motion-base)",
+  "var(--dag-ui-motion-ease)",
+  ...Object.keys(PERIODS).map((name) => `var(${name})`),
+]);
+const MOTION_REF = /var\(--[a-z0-9-]+\)/gi;
+const TYPES_TIME = /\b\d*\.?\d+m?s\b/;
+const MOTION_DECL = /(--motion-[a-z0-9-]+)\s*:\s*([^;{}]+)/g;
+const MOTION_PROPS =
+  /(?<![\w-])(transition|transition-duration|transition-delay|animation|animation-duration|animation-delay)\s*:\s*([^;{}]+)/g;
+
+/* A declared `--motion-*` is one of the five, in `23-motion.css`, with the value the chrome already
+   used. Anything else is a third duration under a new name, the hole the old check left open. The
+   scan covers every stylesheet under `src/styles`, not only the chrome's: the diagram surface may
+   not declare one either. */
+for (const file of walk("src/styles", (name) => name.endsWith(".css"))) {
+  const text = strip(fs.readFileSync(path.join(root, file), "utf8"), ".css");
+  for (const m of text.matchAll(MOTION_DECL)) {
+    const name = m[1];
+    const value = m[2].trim().replace(/\s*!important$/, "");
+    const line = text.slice(0, m.index).split("\n").length;
+    if (!(name in PERIODS)) {
+      findings.push({ file, line, what: "a motion name", text: `${name} is not one of the five periods` });
+    } else if (file !== MOTION_PART) {
+      findings.push({ file, line, what: "a motion name", text: `${name} is declared outside ${MOTION_PART}` });
+    } else if (value !== PERIODS[name]) {
+      findings.push({ file, line, what: "a motion name", text: `${name} is ${PERIODS[name]} — got ${value}` });
+    }
+  }
+}
+
+/* Every time-bearing declaration reads one of those names and types no time. The longhands are read
+   too: a scan of the shorthands alone never saw `transition-duration: 300ms`. */
+for (const file of CHROME_PARTS) {
+  const text = strip(fs.readFileSync(path.join(root, file), "utf8"), ".css");
+  for (const m of text.matchAll(MOTION_PROPS)) {
+    const value = m[2].trim().replace(/\s*!important$/, "");
+    if (STRUCTURAL.transition.test(value)) continue;
+    const line = text.slice(0, m.index).split("\n").length;
+    const refs = [...value.matchAll(MOTION_REF)].map((ref) => ref[0]);
+    const unknown = refs.filter((ref) => !MOTION.has(ref));
+    if (unknown.length) {
+      findings.push({
+        file,
+        line,
+        what: "a motion value",
+        text: `${m[1]}: ${value} — ${unknown.join(", ")} is not a motion name`,
+      });
+    } else if (TYPES_TIME.test(value)) {
+      findings.push({ file, line, what: "a motion value", text: `${m[1]}: ${value} — types a time` });
+    } else if (refs.length === 0) {
+      findings.push({ file, line, what: "a motion value", text: `${m[1]}: ${value} — reads no motion name` });
+    }
+  }
+}
 /* A shadow part that is not elevation: the focus rings (`--focus-ring*` are built from `--dag-ui-focus-*`),
    an inset shadow, and a ring or a bar, which has no blur (`0 0 0 2px accentSoft`, `0 2px 0 accent`). */
 const isRing = (v) => {
@@ -165,15 +234,12 @@ const isRing = (v) => {
 };
 const chromeCounts = Object.fromEntries(Object.keys(STRUCTURAL).map((k) => [k, 0]));
 const chromeText = CHROME_PARTS.map((f) => strip(fs.readFileSync(path.join(root, f), "utf8"), ".css")).join("\n");
-for (const m of chromeText.matchAll(
-  /(?<![\w-])(font-size|border-radius|box-shadow|z-index|transition|animation)\s*:\s*([^;{}]+)/g,
-)) {
-  const prop = m[1] === "animation" ? "transition" : m[1];
+for (const m of chromeText.matchAll(/(?<![\w-])(font-size|border-radius|box-shadow|z-index)\s*:\s*([^;{}]+)/g)) {
   const value = m[2].trim().replace(/\s*!important$/, "");
   if (value.includes("var(--dag-ui-") || value.includes("var(--chrome-")) continue;
-  if (STRUCTURAL[prop].test(value)) continue;
-  if (prop === "box-shadow" && isRing(value)) continue;
-  chromeCounts[prop] += 1;
+  if (STRUCTURAL[m[1]].test(value)) continue;
+  if (m[1] === "box-shadow" && isRing(value)) continue;
+  chromeCounts[m[1]] += 1;
 }
 const chromeAllowed = JSON.parse(fs.readFileSync(path.join(root, CHROME_ALLOW), "utf8"));
 const lowered = [];

@@ -1124,7 +1124,7 @@ button.dag-tasks__pri:focus-visible { box-shadow: var(--focus-ring); }
 .dag-tasks-pills__date { position: absolute; right: 0; bottom: 0; width: 0; height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 
 /* A task just made, where it landed: the accent's tint, fading. */
-.dag-tasks__row[data-fresh] { animation: dag-tasks-fresh 1.6s var(--dag-ui-motion-ease); }
+.dag-tasks__row[data-fresh] { animation: dag-tasks-fresh var(--motion-fresh) var(--dag-ui-motion-ease); }
 @keyframes dag-tasks-fresh {
   from { background: var(--dag-color-accentSoft); }
   to { background: transparent; }

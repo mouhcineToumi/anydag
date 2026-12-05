@@ -147,7 +147,7 @@
 /* Prefixed, because the rule above is (0,1,0) and a bare class would tie with it and lose on order. */
 .dag-selbar .dag-rewrite__go { color: var(--dag-color-card); background: var(--dag-color-accent); }
 .dag-selbar .dag-rewrite__go:hover { color: var(--dag-color-card); background: var(--dag-color-accent); box-shadow: 0 0 0 2px var(--dag-color-accentSoft); }
-.dag-rewrite__spin { animation: dag-rewrite-spin 0.9s linear infinite; }
+.dag-rewrite__spin { animation: dag-rewrite-spin var(--motion-spin) linear infinite; }
 @keyframes dag-rewrite-spin { to { transform: rotate(360deg); } }
 .dag-rewrite__notes {
   display: flex;
@@ -448,7 +448,7 @@
   font-size: var(--chrome-text-sm);
   color: var(--dag-color-slate);
   white-space: nowrap;
-  animation: dag-settings-saved 1.5s ease forwards;
+  animation: dag-settings-saved var(--motion-saved) ease forwards;
 }
 .dag-settings__saved > svg { flex: none; }
 @keyframes dag-settings-saved {

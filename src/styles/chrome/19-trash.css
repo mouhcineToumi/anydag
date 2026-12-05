@@ -143,7 +143,7 @@
    theme's tokens only. */
 .dag-sync-row[data-tone="warn"] { color: var(--dag-color-warning); }
 .dag-sync-row[data-tone="warn"] > svg { color: var(--dag-color-warning); }
-.dag-sync-row[data-dag-sync-row="syncing"] > svg { animation: dag-sync-spin 1.2s linear infinite; }
+.dag-sync-row[data-dag-sync-row="syncing"] > svg { animation: dag-sync-spin var(--motion-spin-sync) linear infinite; }
 @keyframes dag-sync-spin { to { transform: rotate(360deg); } }
 .dag-sync__confirm { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .dag-sync__code { display: flex; align-items: center; gap: 8px; min-width: 0; }

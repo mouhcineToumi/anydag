@@ -41,6 +41,7 @@ const BIG_STEP = 64;
  */
 export function SidePanel({
   tenant,
+  arriving,
   assistant,
   at,
   width,
@@ -49,6 +50,8 @@ export function SidePanel({
   onClose,
 }: {
   tenant: Tenant | null;
+  /** The tenant opened on the page already in front, so this is an arrival, not a tab change. */
+  arriving: boolean;
   assistant: ReactNode;
   at: PanelAt;
   /** The settled width, and where a new one lands. */
@@ -173,6 +176,7 @@ export function SidePanel({
       className="dag-sidepanel"
       data-dag-sidepanel={tenant ?? undefined}
       data-dag-sidepanel-at={tenant === null ? undefined : at}
+      data-dag-arriving={arriving ? "" : undefined}
       hidden={tenant === null}
       style={{ "--sidepanel-w": `${width}px` } as CSSProperties}
     >
