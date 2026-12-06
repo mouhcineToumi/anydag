@@ -191,8 +191,90 @@ describe("turn into a note: the rest of the file means what it meant (#822)", ()
   });
 
   it("still takes the kind line alone out when the rest of the block reads as a frontmatter", () => {
-    expect(turnInto("---\nkind: task\n# from my template\nstate: todo\n---\nBody\n", "note", ctx)).toBe(
-      "---\n# from my template\nstate: todo\n---\nBody\n",
+    expect(turnInto("---\n# from my template\nkind: task\nnumber: 3\nstate: todo\n---\nBody\n", "note", ctx)).toBe(
+      "---\n# from my template\nnumber: 3\nstate: todo\n---\nBody\n",
+    );
+  });
+});
+
+describe("turn into a note and back: the same bytes, any order, any spelling (#824)", () => {
+  /** A project as the app makes one (`projectText`): its kind line above its state, and no number. */
+  const MADE = '---\ntitle: "Launch"\nkind: project\nstate: planned\ntarget: 2027-01-01\n---\nGoal\n';
+
+  it("a project the app made says `kind: note` where its kind was, and comes back the same", () => {
+    const note = turnInto(MADE, "note", ctx);
+    expect(note).toBe(MADE.replace("kind: project", "kind: note"));
+    expect(kindNow(note)).toBe("note");
+    expect(turnInto(note, "project", ctx)).toBe(MADE);
+  });
+
+  it("a task whose kind line is not right above its number comes back where it was", () => {
+    for (const task of [
+      "---\nkind: task\nstate: todo\nnumber: 4\n---\n",
+      "---\nstate: todo\nnumber: 4\nkind: task\ntitle: A\n---\nBody\n",
+      "---\nnumber: 4\nkind: task\nstate: todo\n---\n",
+    ]) {
+      const note = turnInto(task, "note", ctx);
+      expect(kindNow(note), task).toBe("note");
+      expect(turnInto(note, "task", ctx), task).toBe(task);
+    }
+  });
+
+  it("keeps the case, the quotes, the spaces and the comment the kind was written with", () => {
+    const cases: [string, string][] = [
+      ["kind: Task", "kind: Note"],
+      ["kind: TASK", "kind: NOTE"],
+      ['kind: "task"', 'kind: "note"'],
+      ["kind:   'Task'   # from my template", "kind:   'Note'   # from my template"],
+      ["kind : task", "kind : note"],
+    ];
+    for (const [line, said] of cases) {
+      const task = `---\ntitle: A\n${line}\nnumber: 4\nstate: todo\n---\nBody\n`;
+      const note = turnInto(task, "note", ctx);
+      expect(note, line).toBe(task.replace(line, said));
+      expect(kindNow(note), line).toBe("note");
+      expect(turnInto(note, "task", ctx), line).toBe(task);
+    }
+  });
+
+  it("a kind turned into another kind keeps the spelling too", () => {
+    expect(turnInto("---\nkind: Task\nnumber: 4\nstate: todo\n---\n", "project", ctx)).toBe(
+      "---\nkind: Project\nnumber: 4\nstate: todo\n---\n",
+    );
+    expect(withKind("---\nkind: EVENT\nstart: 2026-12-10T14:00Z\n---\n", "task")).toBe(
+      "---\nkind: TASK\nstart: 2026-12-10T14:00Z\n---\n",
+    );
+  });
+
+  it("a kind line that is not one word is written `kind: <kind>`", () => {
+    expect(withKind("---\nkind: >-\n  task\nnumber: 4\n---\n", "note")).toBe("---\nkind: note\nnumber: 4\n---\n");
+  });
+
+  it("every kind, its line anywhere in the block, turned into a note and back, is the same file", () => {
+    const rest: Record<Exclude<TurnKind, "note">, string[]> = {
+      task: ["number: 31", "state: todo", "title: A"],
+      event: ["start: 2026-12-10T14:00Z", "end: 2026-12-10T16:00Z", "title: A"],
+      project: ["state: planned", "target: 2027-01-31", "title: A"],
+    };
+    for (const kind of ["task", "event", "project"] as const)
+      for (let at = 0; at <= 3; at++)
+        for (const eol of ["\n", "\r\n"]) {
+          const lines = [...rest[kind]];
+          lines.splice(at, 0, `kind: ${kind}`);
+          const file = ["---", ...lines, "---", "Body", ""].join(eol);
+          const note = turnInto(file, "note", ctx);
+          expect(kindNow(note), `${kind} at ${at}`).toBe("note");
+          expect(turnInto(note, kind, ctx), `${kind} at ${at}`).toBe(file);
+        }
+  });
+
+  it("a CRLF block the kind line was all of keeps it, saying `kind: note`, so it comes back CRLF", () => {
+    /* Taken out, the block would go, and a block put back is written LF: not the same bytes. */
+    const crlf = "---\r\nkind: task\r\n---\r\nBody\r\n";
+    const note = turnInto(crlf, "note", ctx);
+    expect(note).toBe("---\r\nkind: note\r\n---\r\nBody\r\n");
+    expect(turnInto(note, "task", { ...ctx, number: undefined })).toBe(
+      crlf.replace("kind: task\r\n", "kind: task\r\nstate: inbox\r\n"),
     );
   });
 });

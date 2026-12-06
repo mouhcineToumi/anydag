@@ -87,7 +87,8 @@ kind, and the line is the author's. A reader reports the kind, or none.
 - `project` makes the note a project (below).
 - `note` says it is a plain note: never a task, an event or a project, whatever its other lines say.
   *Turning into another kind* (below) writes it where taking the `kind:` line out would leave a
-  `start:` moment that reads as an event (v0.2, #721), or would change what the body is (#822).
+  `start:` moment that reads as an event (v0.2, #721), would change what the body is (#822), or
+  could not be put back as it was (#824).
 
 Cases: `kind-reserved`, `kind-unknown`, `kind-note`.
 
@@ -619,12 +620,18 @@ What a note **is now** is read in this order: a task, a project, an event, else 
 note into what it is already changes nothing. Otherwise **only the kind changes** (v0.2, #721), and
 every other line stays, read again if the kind comes back:
 
-- **The kind line** is rewritten where it is. A note that has none gains it right before its
-  `number:` line when it has one, and at the end of the block otherwise; so a task turned into a note
-  and back is the same file, byte for byte.
-- **Into a note**, the `kind:` line is taken out — unless what is left would read as an event (a
-  `start:` moment and no kind, *Event*), and then it is rewritten `kind: note`. An event written with
-  no `kind` gains `kind: note`. A block that taking the line out leaves blank is taken out with it.
+- **The kind line** is rewritten where it is. When it is one line holding one word, maybe quoted,
+  maybe with a comment after it, only the word changes, and it is written in the case the old one was:
+  all capitals for `TASK`, a capital first for `Task`, else lower case (v0.2, #824). Any other kind
+  line is rewritten `kind: <kind>`. A note that has none gains it right before its `number:` line when
+  it has one, and at the end of the block otherwise.
+- **Into a note**, the `kind:` line is taken out only when putting it back, by the rule above, would
+  give the same bytes: it is `kind: <kind>` in lower case and stands right before `number:`, or with
+  no `number:` last in the block (v0.2, #824). Otherwise it is rewritten `kind: note` where it is, so
+  **a task, an event or a project turned into a note and back is the same file, byte for byte**,
+  whatever order its lines are in. It is rewritten `kind: note` too where what is left would read as
+  an event (a `start:` moment and no kind, *Event*); an event written with no `kind` gains `kind: note`,
+  and turned back says `kind: event`. A block that taking the line out leaves blank is taken out with it.
 - **The rest of the file means what it meant** (v0.2, #822). Where taking the `kind:` line out would
   change the body — the text after the frontmatter, by *Frontmatter* — it is rewritten `kind: note`
   instead, and the block stays a frontmatter. Two cases come up: a block left holding only YAML
@@ -658,7 +665,8 @@ A writer writes each file under its own check that nothing changed since it was 
 Cases: `turn-unreadable`, `turn-task-note`, `turn-task-note-back`, `turn-note-task`, `turn-note-task-number-kept`,
 `turn-start-note`, `turn-task-event`, `turn-task-event-due`, `turn-event-task`, `turn-event-note`,
 `turn-task-project`, `turn-note-project`, `turn-same`, `turn-crlf-bom`, `turn-task-note-comment`,
-`turn-task-note-comment-crlf`, `turn-task-note-rule-pair`, `turn-task-note-rule-pair-crlf`, `adopt-subtask`.
+`turn-task-note-comment-crlf`, `turn-task-note-rule-pair`, `turn-task-note-rule-pair-crlf`, `turn-project-note`,
+`turn-project-note-back`, `turn-task-note-spelled`, `turn-task-note-spelled-back`, `adopt-subtask`.
 
 ### Converting the lines written before v0.2
 

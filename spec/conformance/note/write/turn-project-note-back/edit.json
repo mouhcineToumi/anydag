@@ -1,0 +1,17 @@
+{
+  "about": "A project as the app writes one turned into a note and back is the same file, byte for byte (#824).",
+  "turn": [
+    {
+      "to": "note",
+      "now": "2026-12-05T10:20:00Z",
+      "zone": "Europe/Paris",
+      "weekStart": 1
+    },
+    {
+      "to": "project",
+      "now": "2026-12-05T10:20:00Z",
+      "zone": "Europe/Paris",
+      "weekStart": 1
+    }
+  ]
+}

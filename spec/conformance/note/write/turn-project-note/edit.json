@@ -1,0 +1,9 @@
+{
+  "about": "A project as the app writes one turned into a note says `kind: note` where its kind line was: taken out, the line could not come back above `state:`, and the project turned back would not be the same bytes (#824).",
+  "turn": {
+    "to": "note",
+    "now": "2026-12-05T10:20:00Z",
+    "zone": "Europe/Paris",
+    "weekStart": 1
+  }
+}

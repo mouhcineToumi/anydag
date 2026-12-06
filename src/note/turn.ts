@@ -5,12 +5,20 @@
  * **Only the kind changes** (T3.4). The `kind:` line is rewritten where it is, or taken out, and
  * every other line stays — the state, the priority, the week and the day of a task turned into a
  * note stay in the file, unread, so turning it back restores it exactly: **a task turned into a note
- * and back is the same file, byte for byte, with the same number.** Two things make that hold:
+ * and back is the same file, byte for byte, with the same number** — an event and a project too,
+ * whatever order the lines are in (#824). What makes that hold:
  *
+ * - **A kind line is rewritten in place, spelled as it was** (#824): only the word changes, in the
+ *   case it was written in (`task`, `Task`, `TASK`), its quotes, spaces and comment kept — so
+ *   `kind: Task` made a note says `kind: Note`, and comes back `kind: Task`.
  * - **A kind line that comes back goes where it was**: right above the `number:` line when the note
  *   has one, which is where every writer here puts it (a new `number:` goes under `kind:`), and at
  *   the end of the block otherwise.
- * - **Turned into a note, the line goes — unless what is left would read as something else.** A note
+ * - **Turned into a note, the line goes only when putting it back puts it back where it was** (#824),
+ *   the same bytes: `kind: <kind>` in lower case, right above `number:` or last in the block. Else — a
+ *   project the app made says `kind: project` above its `state:`, a task written `kind`, `state`,
+ *   `number` — the line stays, saying `kind: note`, so the way back rewrites it where it is. The line
+ *   goes, too, only where the note is then not read as something else. A note
  *   with a `start:` moment and no kind is read as an event (every event written before #735 is one,
  *   and whether that reading stays is the maintainer's, #722). There the line is rewritten
  *   `kind: note` instead, so the file is a note and keeps every line, its start included.
@@ -45,7 +53,7 @@ import { frontBlock, leadingFront, readFront } from "./front";
 import { planChangeFor } from "./plan";
 import { joinOf, nameKey, projectOfFront, withJoin } from "./project";
 import { withRelations } from "./relations";
-import { taskOfFront, withKeys, withLines, withTask, type TaskState } from "./task";
+import { keyEnd, taskOfFront, withKeys, withLines, withTask, type TaskState } from "./task";
 import { instantOf, wallOf } from "./zone";
 
 /** The four a file can be turned into, in the order a menu lists them. */
@@ -105,7 +113,7 @@ export function turnInto(text: string, to: TurnKind, ctx: TurnContext): string {
   if (from === to) return text;
   switch (to) {
     case "note":
-      return toNote(text);
+      return toNote(text, from);
     case "task":
       return toTask(text, from, ctx);
     case "event":
@@ -131,23 +139,38 @@ function blockLines(text: string): string[] {
 /** Whether the frontmatter has a line for `key`. */
 const hasKey = (text: string, key: string): boolean => blockLines(text).some((l) => keyLine(key).test(l));
 
+/** A `kind:` line that is one line: its key and the space after, a quote, the word, the quote and what follows. */
+const KIND_LINE = /^(kind[ \t]*:[ \t]*)(["']?)([A-Za-z]+)\2((?:[ \t]+#.*)?[ \t]*)$/;
+
+/** `kind` in the case `like` is written in: `TASK`, `Task`, else lower case. */
+function spelledLike(kind: TurnKind, like: string): string {
+  if (like === like.toUpperCase()) return kind.toUpperCase();
+  if (like[0] === like[0]!.toUpperCase() && like.slice(1) === like.slice(1).toLowerCase())
+    return kind[0]!.toUpperCase() + kind.slice(1);
+  return kind;
+}
+
 /**
- * `text` saying `kind: <kind>`: the line rewritten where it is, or — with none — put right above the
- * `number:` line, where a kind line taken out stood, and otherwise at the end of the block.
+ * `text` saying `kind: <kind>`: the line rewritten where it is — only its word, spelled as the word
+ * it replaces, when it is one line of a word (#824) — or, with none, put right above the `number:`
+ * line, where a kind line taken out stood, and otherwise at the end of the block.
  */
 export function withKind(text: string, kind: TurnKind): string {
-  if (hasKey(text, "kind") || !hasKey(text, "number")) return withKeys(text, { kind }, ["kind"]);
-  return underMark(text, (rest) => {
-    const m = frontBlock(rest)!;
-    const nl = m[0].includes("\r\n") ? "\r\n" : "\n";
-    const lines = m[1]!.split(nl);
-    lines.splice(
-      lines.findIndex((l) => keyLine("number").test(l)),
-      0,
-      `kind: ${kind}`,
-    );
-    return withLines(rest, m, lines, false);
-  });
+  const lines = blockLines(text);
+  const at = lines.findIndex((l) => keyLine("kind").test(l));
+  const word = at >= 0 && keyEnd(lines, at) === at + 1 ? KIND_LINE.exec(lines[at]!) : null;
+  if (word) {
+    const [, key, quote, was, rest] = word;
+    lines[at] = `${key!}${quote!}${spelledLike(kind, was!)}${quote!}${rest!}`;
+    return underMark(text, (body) => withLines(body, frontBlock(body), lines, false));
+  }
+  if (at >= 0 || !hasKey(text, "number")) return withKeys(text, { kind }, ["kind"]);
+  lines.splice(
+    lines.findIndex((l) => keyLine("number").test(l)),
+    0,
+    `kind: ${kind}`,
+  );
+  return underMark(text, (body) => withLines(body, frontBlock(body), lines, false));
 }
 
 /* -- each kind ------------------------------------------------------------------------------------ */
@@ -156,13 +179,15 @@ export function withKind(text: string, kind: TurnKind): string {
 const bodyOf = (text: string): string => text.slice(leadingFront(text).start);
 
 /**
- * A note: the kind line out — or `kind: note` where the rest would read as an event, or where taking
- * the line out would change the body (#822: a comment left alone in the block, or the body's own
- * `---` pair read as the frontmatter once the emptied block goes).
+ * A note: the kind line out — or `kind: note` where the line could not be put back as it was (#824),
+ * where the rest would read as an event, or where taking the line out would change the body (#822: a
+ * comment left alone in the block, or the body's own `---` pair read as the frontmatter once the
+ * emptied block goes).
  */
-function toNote(text: string): string {
+function toNote(text: string, from: TurnKind): string {
   const out = withKeys(text, { kind: null }, ["kind"]);
-  return kindNow(out) === "note" && bodyOf(out) === bodyOf(text) ? out : withKind(text, "note");
+  const clean = kindNow(out) === "note" && bodyOf(out) === bodyOf(text) && withKind(out, from) === text;
+  return clean ? out : withKind(text, "note");
 }
 
 /** A project: the kind, and Active for a note that says no state. */

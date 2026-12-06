@@ -1,0 +1,18 @@
+{
+  "about": "The same task turned into a note and back is the same file, byte for byte: `kind: Task` where it was (#824).",
+  "turn": [
+    {
+      "to": "note",
+      "now": "2026-12-05T10:20:00Z",
+      "zone": "Europe/Paris",
+      "weekStart": 1
+    },
+    {
+      "to": "task",
+      "now": "2026-12-05T10:20:00Z",
+      "zone": "Europe/Paris",
+      "weekStart": 1,
+      "number": 99
+    }
+  ]
+}

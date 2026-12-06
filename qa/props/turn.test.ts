@@ -2,16 +2,16 @@
  * J-CONVERT — *Turn into* (`src/note/turn.ts`, docs/architecture/tasks-projects-calendar.md *Turn into*).
  * The promises, held over generated files:
  *  P1 only the kind changes: the body behind the frontmatter is the same bytes, the mark stays first;
- *  P2 a task (event, project) turned into a note and back is the same file, byte for byte;
+ *  P2 a task (event, project) turned into a note and back is the same file, byte for byte — P2b for every
+ *     kind, its lines in any order and its kind line spelled `task`, `Task` or `TASK` (#824);
  *  P3 the result is the kind asked for, and turning it again into that kind changes nothing;
  *  P4 every frontmatter line the original had, that the conversion does not own, is still there.
  */
-import { finding } from "../finding";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { frontBlock, readFront } from "../../src/note/front";
-import { kindNow, TURN_KINDS, turnInto, type TurnContext } from "../../src/note/turn";
+import { kindNow, TURN_KINDS, turnInto, type TurnContext, type TurnKind } from "../../src/note/turn";
 import { bodyOf, noteText as anyText } from "./gen";
 import { projectText } from "../../src/note/project";
 import { LIMIT, runs } from "../runs";
@@ -21,6 +21,7 @@ const noteText = anyText.filter(([t]) => !/^\uFEFF?---\r?\n---/.test(t));
 
 const ctx: TurnContext = { now: Date.UTC(2026, 11, 5, 10, 20), zone: "UTC", weekStart: 1, number: 77 };
 const kindArb = fc.constantFrom(...TURN_KINDS);
+type Back = Exclude<TurnKind, "note">;
 const OWNED = /^(kind|state|number|day|week|start|end)\s*:/;
 
 describe("turn into", () => {
@@ -64,6 +65,50 @@ describe("turn into", () => {
   );
 
   it(
+    "P2b every kind, its lines in any order and its kind spelled any way, turned into a note and back is the same file",
+    () => {
+      /* What each kind needs to read as one and to come back with nothing filled in. */
+      const NEEDS: Record<Back, string[]> = {
+        task: ["number: 12", "state: todo"],
+        event: ["start: 2026-12-10T14:00Z"],
+        project: ["state: active"],
+      };
+      const file = fc
+        .tuple(
+          noteText.filter(([t]) => frontBlock(t) !== null && readFront(t).data !== undefined),
+          fc.constantFrom<Back>("task", "event", "project"),
+          fc.constantFrom(
+            (k: string) => k,
+            (k: string) => k[0]!.toUpperCase() + k.slice(1),
+            (k: string) => k.toUpperCase(),
+          ),
+          fc.array(fc.nat(), { minLength: 3, maxLength: 3 }),
+        )
+        .map(([[t, spec], kind, spell, picks]) => {
+          const lines = t.split(spec.eol);
+          const close = lines.indexOf("---", 1);
+          const inner = lines.slice(1, close).filter((l) => !/^(kind|number|state|start|end)\s*:/.test(l));
+          [`kind: ${spell(kind)}`, ...NEEDS[kind]].forEach((line, i) => {
+            /* Between keys only: never inside a list or under a key whose value goes on. */
+            const free = [...inner.keys(), inner.length].filter((at) => at === inner.length || /^[^\s-]/.test(inner[at]!));
+            inner.splice(free[picks[i]! % free.length]!, 0, line);
+          });
+          return { text: [lines[0], ...inner, ...lines.slice(close)].join(spec.eol), kind };
+        })
+        .filter(({ text, kind }) => kindNow(text) === kind);
+      fc.assert(
+        fc.property(file, ({ text, kind }) => {
+          const note = turnInto(text, "note", ctx);
+          expect(kindNow(note)).toBe("note");
+          expect(turnInto(note, kind, ctx)).toBe(text);
+        }),
+        { numRuns: runs() },
+      );
+    },
+    LIMIT,
+  );
+
+  it(
     "P3 the result is the kind asked for, and a second turn into it changes nothing",
     () => {
       fc.assert(
@@ -99,12 +144,15 @@ describe("turn into", () => {
 });
 
 describe("findings", () => {
-  finding("F-01", 824, "a project the app made, turned into a note and back, is the same file", () => {
+  it("F-01 (#824) a project the app made, turned into a note and back, is the same file", () => {
+    /* Fixed by #824: the line says `kind: note` where it was, above `state:`; before, it was taken out and came
+       back at the end of the block. */
     const made = projectText("Launch", { target: "2027-01-01" }, "Goal");
     expect(turnInto(turnInto(made, "note", ctx), "project", ctx)).toBe(made);
   });
 
-  finding("F-01b", 824, "a hand-written task whose kind line is not right above number: comes back the same", () => {
+  it("F-01b (#824) a hand-written task whose kind line is not right above number: comes back the same", () => {
+    /* Fixed by #824 the same way; and `kind: Task` comes back `Task` (P2b). */
     const task = "---\nkind: task\nstate: todo\nnumber: 4\n---\n";
     expect(turnInto(turnInto(task, "note", ctx), "task", ctx)).toBe(task);
   });

@@ -35,7 +35,7 @@ test names its issue.
 | F-11 | J-BOARDS | A stray backtick in a diagram swallows the next line; later errors land a line early | grammar edge case | low | #821, fixed (#870) (#437, #442 are other cascades) |
 | F-02 | J-CONVERT | *Turn into a note* that empties the frontmatter turns a comment into a heading, or a body rule pair into frontmatter | file corruption | low | #822, fixed (#871) |
 | F-06 | J-TABLES | A cell typed with `<br>` or `\|` reads back changed | input coerced | low | #823, fixed (#872) |
-| F-01 | J-CONVERT | Turned into a note and back is not byte for byte for app-made projects, and for tasks written in another order | file bytes changed on save | low | #824 |
+| F-01 | J-CONVERT | Turned into a note and back is not byte for byte for app-made projects, and for tasks written in another order | file bytes changed on save | low | #824, fixed (#919) |
 | F-10 | J-SHELL | On a phone, "All tasks · 3 open" counts tabs, and reads as three open tasks (there are four) | cosmetic | cosmetic | #825, fixed (#865) |
 
 ## Findings
@@ -192,7 +192,11 @@ test names its issue.
 - **Class / severity:** file bytes changed on save / low.
 - **Test:** `qa/props/turn.test.ts` › *F-01*, *F-01b*.
 - **Where:** `withKind` in `src/note/turn.ts` puts a returning kind line above `number:` or at the end.
-- **Issue:** #824.
+- **Issue:** #824, fixed by #919: into a note, the kind line is taken out only when `withKind` would put
+  it back as the same bytes, and otherwise says `kind: note` where it was; a one-word kind line changes
+  only its word, in the case it was written in (`kind: Task` ↔ `kind: Note`). F-01 and F-01b are plain
+  tests, and P2b holds the round trip for every kind, its lines in any order, its kind spelled `task`,
+  `Task` or `TASK`. An event written before #735, with no kind line, still comes back with `kind: event`.
 
 ### F-10 — "3 open" on a phone counts tabs, beside "All tasks"
 

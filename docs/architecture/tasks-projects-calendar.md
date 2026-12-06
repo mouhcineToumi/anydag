@@ -107,10 +107,22 @@ server, the page and the CLI share; the spec is *Turning into another kind* in
 [`spec/note.md`](../../spec/note.md).
 
 - **Only the kind changes** (T3.4). The `kind:` line is rewritten where it is, or taken out for a
-  note, and every other line stays, unread while it means nothing. **A task turned into a note and
-  back is the same file, byte for byte, with the same number**: a kind line that comes back goes
-  right above `number:` (where every writer here puts it, since a new `number:` goes under `kind:`).
-  Removing the old kind's lines was rejected at T3.4: converting back would be a fresh start.
+  note, and every other line stays, unread while it means nothing. **A task, an event or a project
+  turned into a note and back is the same file, byte for byte, with the same number**, whatever order
+  its lines are in (#824). Removing the old kind's lines was rejected at T3.4: converting back would
+  be a fresh start. Three rules in `withKind` and `toNote` make the round trip exact:
+  - **A one-word kind line changes only its word**, in the case it was written in — `kind: Task`
+    becomes `kind: Note` and comes back `kind: Task` — its quotes, spaces and comment kept
+    (`spelledLike`). Any other kind line (a block scalar, a quoted word with spaces) is rewritten
+    `kind: <kind>`.
+  - **A kind line that comes back goes right above `number:`** (where every writer here puts it,
+    since a new `number:` goes under `kind:`), and at the end of the block with no number.
+  - **Into a note, the line is taken out only when putting it back gives the same bytes** — `toNote`
+    puts it back with `withKind` and compares. A project the app made (`kind: project` above its
+    `state:`), a task written `kind`, `state`, `number`, a `kind: Task`, or a CRLF block the line
+    emptied, keep the line, saying `kind: note` where it was, and the way back rewrites it there. An
+    event written before #735, with no kind, is the one file that does not come back the same: it
+    gains `kind: note`, which turns back into `kind: event`.
 - **`kind: note`** — where taking the line out would leave a `start:` moment, which a note with no
   kind reads as an event (every event written before #735 is one), the line says `note` instead, and
   `eventOf` reads no event in it. A task with a `start:` date and every event turned into a note keep

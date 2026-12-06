@@ -1,0 +1,9 @@
+{
+  "about": "A kind line written `kind: Task`, above `state:` rather than `number:`, turned into a note is rewritten where it is, its word in the case it was written in: `kind: Note` (#824).",
+  "turn": {
+    "to": "note",
+    "now": "2026-12-05T10:20:00Z",
+    "zone": "Europe/Paris",
+    "weekStart": 1
+  }
+}
