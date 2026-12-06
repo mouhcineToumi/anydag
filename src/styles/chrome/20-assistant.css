@@ -185,16 +185,20 @@
 .dag-assistant-panel .dag-chat-composer { margin: 0 12px 12px; }
 .dag-assistant-panel .dag-chat-error--inline { margin: 0 12px 8px; }
 .dag-assistant-panel .dag-chat-picker { max-width: 150px; }
-/* At the side panel's 360px the composer's foot is a few pixels short of its three choices' natural
-   widths. Each gives some up, its words cut with an ellipsis, down to a floor that keeps its mark and
-   its chevron whole — never a mark drawn under the next control's words. */
-.dag-assistant-panel .dag-chat-scope { min-width: 52px; flex: 0 1 auto; }
-.dag-assistant-panel .dag-chat-scope__chip { width: 100%; max-width: 100%; min-width: 0; }
+/* At the side panel's 360px the composer's foot is well short of its three choices' natural widths, and
+   the model's name is what a person reads it for (#863). So the name keeps the room: the vault chip and
+   the effort shrink first (their weight is the larger) down to floors that keep a mark and a chevron
+   whole, and the model gives up only what it must — the provider's mark, then the words of its name
+   from the end, never its first word (`min-content` is that word; `01-base.css` says how). */
+.dag-assistant-panel .dag-chat-scope { min-width: 46px; flex: 0 1000 auto; }
+.dag-assistant-panel .dag-chat-scope__chip { width: 100%; max-width: 100%; min-width: 0; gap: 4px; padding-inline: 6px; }
 .dag-assistant-panel .dag-chat-scope__chip > svg { flex: none; }
 .dag-assistant-panel .dag-chat-scope__chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dag-assistant-panel .dag-chat-modelpick { min-width: 64px; }
-.dag-assistant-panel .dag-modelpicker__button > :first-child { flex: none; }
-.dag-assistant-panel .dag-chat-picker--effort { min-width: 72px; flex: 0 1 auto; }
+.dag-assistant-panel .dag-chat-composer__row { gap: 3px; }
+.dag-assistant-panel .dag-chat-modelpick, .dag-assistant-panel .dag-chat-modelpick .dag-modelpicker, .dag-assistant-panel .dag-chat-modelpick .dag-modelpicker__button { min-width: min-content; }
+.dag-assistant-panel .dag-chat-modelpick .dag-modelpicker__button { gap: 4px; padding-inline: 6px; }
+.dag-assistant-panel .dag-chat-modelpick .dag-provider-mark { display: none; }
+.dag-assistant-panel .dag-chat-picker--effort { min-width: 62px; padding-left: 8px; flex: 0 1000 auto; }
 
 @media (max-width: 719px) {
   .dag-chat-composer { margin-inline: 12px; }

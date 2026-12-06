@@ -1,6 +1,6 @@
 import { Check, ChevronDown, ChevronLeft, Search } from "lucide-react";
 import { createPortal } from "react-dom";
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import {
   filterModels,
@@ -41,6 +41,38 @@ interface Option {
 }
 
 type Row = { kind: "header"; key: string; label: string; provider?: PickerProvider } | { kind: "option"; option: Option };
+
+/**
+ * The button's name for the model, told from its end: the first word is the model and stays whole
+ * while there is any room, and the words after it (a version, a size) go one at a time when a narrow
+ * button has none (`.dag-modelpicker__tail` in `01-base.css` says how).
+ */
+function ModelName({ name }: { name: string }) {
+  const [head = name, ...tail] = name.split(" ").filter(Boolean);
+  return (
+    <span className="dag-modelpicker__current">
+      <span className="dag-modelpicker__head">{head}</span>
+      {tail.length ? (
+        <span className="dag-modelpicker__tail">
+          {/* Nothing, so that the first word has a line to wrap away from: the first thing on a line never wraps. */}
+          <span aria-hidden="true" />
+          {tail.map((word, i) => (
+            <Fragment key={`${i}:${word}`}>
+              {" "}
+              <span>{word}</span>
+            </Fragment>
+          ))}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/** The tooltip: the whole name, the harness it runs on, and the id the provider knows it by. */
+function titleOf(name: string, provider: string | undefined, model: string | null): string {
+  if (!model) return "The provider's default model";
+  return `${name}${provider ? ` · ${provider}` : ""} (${model})`;
+}
 
 /**
  * One model picker for every AI surface: the diagrams' and flashcards' model, the Assistant's
@@ -370,11 +402,11 @@ export function ModelPicker({
         type="button"
         className="dag-modelpicker__button"
         disabled={disabled}
-        aria-label={label}
+        aria-label={`${label}: ${shown}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        title={model ?? "The provider's default model"}
+        title={titleOf(shown, currentProvider?.label, model)}
         onClick={() => (open ? close() : show())}
         onKeyDown={(e) => {
           if (!open && e.key === "ArrowDown") {
@@ -385,7 +417,7 @@ export function ModelPicker({
         {...rest}
       >
         <ProviderMark provider={effectiveProvider} />
-        <span className="dag-modelpicker__current">{shown}</span>
+        <ModelName name={shown} />
         <ChevronDown {...ICON} className="dag-modelpicker__chevron" aria-hidden="true" />
       </button>
       {open && box

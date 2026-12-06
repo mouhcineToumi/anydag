@@ -386,7 +386,17 @@
   box-shadow: var(--focus-ring);
 }
 .dag-modelpicker__button:disabled { opacity: 0.55; cursor: default; }
-.dag-modelpicker__current { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+/* The name is two parts: the model's first word, which stays whole while there is any room, and the rest
+   (a version, a size), which goes a word at a time from the end: the tail is one line tall and its words
+   wrap, so one that does not fit drops out of sight rather than showing as half of itself. The grid is
+   what says so to the layout: the tail's track can shrink to nothing, so the button's least width
+   (`min-content`) is the first word and its natural width is the whole name. The full name is the
+   button's tooltip and label. The tail is a pixel wider than its track, which the name's own box
+   clips: a name that fits exactly would otherwise wrap its last word on a rounding of a sixty-fourth. */
+.dag-modelpicker__current { flex: 1; min-width: min-content; display: grid; grid-template-columns: auto minmax(0, auto); justify-content: start; overflow: hidden; white-space: nowrap; text-align: left; line-height: 1.3; }
+.dag-modelpicker__head { min-width: auto; }
+.dag-modelpicker__tail { min-width: 0; width: calc(100% + 1px); height: 1.3em; display: flex; flex-wrap: wrap; column-gap: 0.28em; overflow: hidden; }
+.dag-modelpicker__tail > :first-child { height: 1.3em; }
 .dag-modelpicker__chevron { flex: none; color: var(--dag-color-slate); }
 .dag-provider-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; color: var(--dag-color-slate); }
 .dag-provider-mark--name { width: auto; font-size: var(--chrome-text-xs); font-weight: var(--dag-ui-weight-strong); white-space: nowrap; }

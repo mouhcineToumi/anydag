@@ -37,9 +37,13 @@ re-rendering the chat, and `App`'s ResizeObserver on `.dag-viewport` moves the c
 with it. The grip is a focusable `separator`: Left widens and Right narrows (Shift takes a longer
 step), and `useEditor`'s capture handler leaves its arrows alone (`[data-dag-sidepanel-grip]`) so a
 board's selection is not nudged instead. Under 720px the panel is the window and the grip is not
-drawn. At 360px the composer's foot is a few pixels short, so in the panel its three choices — the
-vault, the model, the effort — each cut their words with an ellipsis down to a floor that keeps their
-marks whole.
+drawn. At 360px the composer's foot is a good deal short of its three choices' natural widths, so the
+model's name takes the room first (#863): the vault chip and the effort give up theirs down to a floor
+that keeps their marks whole, and the model button drops the provider's mark (the name carries the
+harness in its tooltip and label). The model's name is told from its end — the first word never
+shortens (*Sonnet*), and the words after it (*5.5*, *Flash*) go whole, one at a time, when there is no
+room (`.dag-modelpicker__tail` in `01-base.css`: a one-line box whose words wrap out of sight, never
+half a word). The button's accessible name and tooltip carry the whole name.
 
 **The page with no chat is a greeting, not an empty thread.** `?chat=new`, or `?chat=1` in a vault
 with none, says one sentence about what can be asked, in the state form, over the composer, focused;
@@ -152,7 +156,7 @@ how `test/server/chat-live.test.ts` checks the page's chips reached the turn. A 
 message's, not the chat's, so it is not kept in `chat.json`; and it does not widen what the guard
 lets a turn change without asking — the subject's rule still holds.
 
-The composer is one field and one row under it: the scope chip, the model — the provider's mark and
+The composer is one field and one row under it: the scope chip, the model — the provider's mark (not in the side panel) and
 the model's short name, the harness named only inside the open picker — the effort resolved to what
 it will be, `Automatic` when the chat keeps the harness's own, an expand toggle for the field, and
 Send or Stop. The model control is `src/ui/ModelPicker.tsx`, the same picker Settings uses: a search
