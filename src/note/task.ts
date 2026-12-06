@@ -519,7 +519,10 @@ export function withLines(text: string, m: RegExpExecArray | null, lines: readon
   if (emptied && lines.every((l) => l.trim() === "")) return text.slice(m[0].length);
   const nl = m[0].includes("\r\n") ? "\r\n" : "\n";
   const start = m[0].startsWith("---\r\n") ? 5 : 4;
-  return text.slice(0, start) + lines.join(nl) + text.slice(start + m[1]!.length);
+  /* An empty block — `---` and `---` with nothing between — has no break after the first line's
+     own to hold the block's last line: the line written goes in with one (#816). */
+  const inner = m[1] === "" && lines.length ? `${lines.join(nl)}${nl}` : lines.join(nl);
+  return text.slice(0, start) + inner + text.slice(start + m[1]!.length);
 }
 
 /** The line `key:` starts at column 0 in `lines`, or `-1`. */

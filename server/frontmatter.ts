@@ -41,9 +41,11 @@ function titled(text: string, title: string, kind: string): string {
     return `---\n${line}\n---\n${gap}${text}`;
   }
   const block = m[1]!;
-  const start = m.index + m[0].indexOf(block);
+  /* The lines begin after the opening `---` and its break, never at `indexOf("")` — which an empty
+     block would answer 0 to, putting the title above the first `---` (#816). */
+  const start = m.index + (m[0].startsWith("---\r\n") ? 5 : 4);
   const nl = block.includes("\r\n") ? "\r\n" : "\n";
-  const lines = block.split(nl);
+  const lines = block === "" ? [] : block.split(nl);
   const at = lines.findIndex((raw) => /^title\s*:/.test(raw));
   if (at < 0) lines.unshift(line);
   else {
@@ -53,7 +55,9 @@ function titled(text: string, title: string, kind: string): string {
     if (end === at + 1 && lines[at] === line) return text;
     lines.splice(at, end - at, line);
   }
-  return text.slice(0, start) + lines.join(nl) + text.slice(start + block.length);
+  /* An empty block has no break between its lines for the title to end: it goes in with one. */
+  const inner = block === "" ? `${lines.join(nl)}${nl}` : lines.join(nl);
+  return text.slice(0, start) + inner + text.slice(start + block.length);
 }
 
 /** `text` with no `title:` line in its frontmatter — and no frontmatter left if that was all of it. */

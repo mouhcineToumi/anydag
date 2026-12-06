@@ -27,7 +27,7 @@ test names its issue.
 | ID | Journey | Finding | Class | Severity | Issue |
 |---|---|---|---|---|---|
 | F-03 | J-CONVERT | *Turn into* a note whose frontmatter YAML does not read says "Turned into a task" and leaves a note | swallowed failure | medium | #815, fixed (#845) |
-| F-05 | J-NOTES | A note whose properties Obsidian emptied (`---\n---`) hides its text up to the first `---` rule | data hidden (file corruption on read) | medium | #816 (#394, #460 are the BOM half) |
+| F-05 | J-NOTES | A note whose properties Obsidian emptied (`---\n---`) hides its text up to the first `---` rule | data hidden (file corruption on read) | medium | #816, fixed (#867) (#394, #460 are the BOM half) |
 | F-07 | J-TABLES | Deleting a table's last column deletes every row; the confirm says only "and 2 values" | data loss | medium | #817, fixed (#844) |
 | F-08 | J-EVENTS | An `until:` before the series starts is accepted, and the event then is on no day at all | input coerced instead of refused | medium | #818, fixed (#864) (#313 is the feature) |
 | F-09 | J-SYNC | After renames on two devices, a document's id can be on no file: its `dag:` links dangle | data loss (references) | medium | #819 (#18 closed, a flake) |
@@ -72,7 +72,7 @@ test names its issue.
 - **Test:** `qa/props/front.test.ts` › *F-05*; screenshot `note-obsidian-1280.png`.
 - **Where:** `BLOCK` in `src/note/front.ts` needs a line between the two `---` lines, so `---\n---`
   never matches as an empty block and the lazy match runs on to the next `---` line.
-- **Issue:** #816.
+- **Issue:** #816, fixed by #867; its test is now a plain one.
 
 ### F-07 — Deleting a table's last column deletes every row
 

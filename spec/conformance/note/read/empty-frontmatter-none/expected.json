@@ -1,0 +1,15 @@
+{
+  "about": "The two `---` lines with nothing between are an empty frontmatter, and the text under it is the body.",
+  "bom": false,
+  "frontmatter": "",
+  "body": "# Meeting\nAgenda: budget\n\n---\n\nMore text after the rule.\n",
+  "title": null,
+  "id": null,
+  "kind": null,
+  "task": null,
+  "project": null,
+  "event": null,
+  "tags": [],
+  "refs": [],
+  "math": []
+}

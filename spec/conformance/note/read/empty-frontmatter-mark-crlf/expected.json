@@ -1,0 +1,15 @@
+{
+  "about": "The same empty frontmatter, behind a byte-order mark, with CRLF line ends.",
+  "bom": true,
+  "frontmatter": "",
+  "body": "# Meeting\r\nAgenda: budget\r\n\r\n---\r\n\r\nMore text after the rule.\r\n",
+  "title": null,
+  "id": null,
+  "kind": null,
+  "task": null,
+  "project": null,
+  "event": null,
+  "tags": [],
+  "refs": [],
+  "math": []
+}

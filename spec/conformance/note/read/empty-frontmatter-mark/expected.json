@@ -1,0 +1,15 @@
+{
+  "about": "The same empty frontmatter, behind a byte-order mark.",
+  "bom": true,
+  "frontmatter": "",
+  "body": "# Meeting\nAgenda: budget\n\n---\n\nMore text after the rule.\n",
+  "title": null,
+  "id": null,
+  "kind": null,
+  "task": null,
+  "project": null,
+  "event": null,
+  "tags": [],
+  "refs": [],
+  "math": []
+}

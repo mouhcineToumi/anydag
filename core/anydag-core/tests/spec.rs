@@ -56,7 +56,8 @@ fn refuses_names() {
 
 /// The core hands the listing `""` for a text that does not open with a frontmatter block, so a
 /// block it missed would lose the document's title, task and tags. Wherever the spec reads a
-/// frontmatter, the core must see the block.
+/// frontmatter, the core must see the block — an empty block (`"frontmatter": ""`) included, which
+/// is `---\n---` and still a block to every reader (#816).
 #[test]
 fn sees_every_frontmatter_the_spec_reads() {
     let mut seen = 0;
@@ -66,7 +67,9 @@ fn sees_every_frontmatter_the_spec_reads() {
         names.sort();
         for case in names {
             let expected = read_json(&case.join("expected.json"));
-            let Some(front) = expected["frontmatter"].as_str().filter(|f| !f.is_empty()) else {
+            /* An empty frontmatter is `""` and is still a block the core must see (#816); `null`
+            is the only answer that says the case has none. */
+            let Some(front) = expected["frontmatter"].as_str() else {
                 continue;
             };
             let input = fs::read_dir(&case)

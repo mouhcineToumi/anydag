@@ -497,3 +497,18 @@ describe("tableData", () => {
     expect(view.tabs[0]!.total).toBe(3);
   });
 });
+
+/*
+ * An empty frontmatter — `---\n---`, what Obsidian leaves when every property is removed (#816) —
+ * is a block, so the table's first heading is not read as one and is a tab.
+ */
+describe("an empty frontmatter block", () => {
+  it("leaves the text under it as the table", () => {
+    const text =
+      "---\n---\n\n## Deals {#deals}\n\n| Name {#name} | Amount {#amount number} |\n| --- | --- |\n| Acme {#racme} | 1,200 |\n";
+    const t = parseTable(text);
+    expect(t.front).toBe("---\n---\n");
+    expect(t.tabs.map((tab) => tab.name)).toEqual(["Deals"]);
+    expect(t.diagnostics).toEqual([]);
+  });
+});

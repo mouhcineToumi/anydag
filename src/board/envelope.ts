@@ -10,14 +10,21 @@
  * No browser, no `@/` aliases: `src/board/`'s rule.
  */
 
-const FRONT = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(\r?\n|$)/;
+/* The closing `---` may sit directly under the opening one — an empty frontmatter, #816 — so an
+   empty block is its own, first branch; `[1]` is then undefined and the id is all the inner text. */
+const FRONT = /^---\r?\n(?:(?:---[ \t]*)|([\s\S]*?)\r?\n---[ \t]*)(\r?\n|$)/;
 const ID_LINE = /^id:[ \t]*["']?([0-9a-z]{10})["']?[ \t]*$/m;
+
+/** What is between the two `---` lines: `""` when the block is empty. */
+const innerOf = (m: RegExpExecArray): string => m[1] ?? "";
 
 /** The text with `id: <id>` as the frontmatter's first key, a frontmatter made if there is none. */
 export function sealId(text: string, id: string): string {
   const m = FRONT.exec(text);
   if (!m) return `---\nid: ${id}\n---\n\n${text}`;
-  const yaml = m[1]!.replace(ID_LINE, "").replace(/^\s*\n/, "");
+  const yaml = innerOf(m)
+    .replace(ID_LINE, "")
+    .replace(/^\s*\n/, "");
   const nl = m[2] || "\n";
   return `---\nid: ${id}${yaml ? `\n${yaml}` : ""}\n---${nl}${text.slice(m[0].length)}`;
 }
@@ -30,9 +37,9 @@ export function sealId(text: string, id: string): string {
 export function openId(text: string): { text: string; id?: string } {
   const m = FRONT.exec(text);
   if (!m) return { text };
-  const found = ID_LINE.exec(m[1]!);
+  const found = ID_LINE.exec(innerOf(m));
   if (!found) return { text };
-  const yaml = m[1]!
+  const yaml = innerOf(m)
     .replace(ID_LINE, "")
     .replace(/^\s*\n/, "")
     .replace(/\n\s*$/, "");

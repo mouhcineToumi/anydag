@@ -5,7 +5,8 @@
  * Two `---` lines are also how Markdown draws two rules, so the pair alone says nothing: a note
  * whose body opens with a rule and has another one further down had everything between the two
  * read as frontmatter, out of the editor, the read-only page, search and its links (#397). A block
- * is a frontmatter when YAML reads it as a mapping, or when it holds nothing but blank lines. A
+ * is a frontmatter when YAML reads it as a mapping, or when it holds nothing at all or nothing but
+ * blank lines — Obsidian writes `---\n---` when every property of a note is removed (#816). A
  * block YAML cannot read at all is one when its first line is a `key:` line — a frontmatter
  * somebody broke is still carried byte for byte, not drawn as text. Anything else — a sentence, a
  * heading, a list, a comment — is the body's, and two rules with it in between.
@@ -22,9 +23,16 @@ import { QUIET } from "./quiet";
 
 /**
  * A pair of `---` lines at the start of a text, behind a byte-order mark when it opens with one
- * (`bom.ts`, #394): the whole block, the mark included, in `[0]`, and what is between in `[1]`.
+ * (`bom.ts`, #394): the whole block, the mark included, in `[0]`, and what is between in `[1]` —
+ * `""` for an empty block, which the first branch matches when the closing line sits directly
+ * under the opening one (#816).
+ *
+ * The empty block is its own branch rather than an optional lazy group: a group that may be empty
+ * before the closing `---` would still prefer to run on to the next `---` rule in the body, which
+ * is the bug this fixes. The branch is tried first, so the closing line under the opening one is
+ * the block's own; ordinary blocks take the second, unchanged.
  */
-const BLOCK = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
+const BLOCK = /^\uFEFF?---\r?\n(?:---[ \t]*(?:\r?\n|$)|([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$))/;
 
 /** A line that opens a mapping's entry: a plain key, then a colon that ends it. */
 const KEY_LINE = /^[\p{L}\p{N}_][\p{L}\p{N}_.-]*[ \t]*:(?:[ \t]|$)/u;
@@ -51,15 +59,18 @@ function judge(inner: string): Judged {
 }
 
 function judged(inner: string): Judged {
+  /* Nothing at all between the lines, or nothing but blank space: an empty frontmatter, and YAML
+     reads no key in it, so there is nothing to hand a reader. Obsidian writes `---\n---` after the
+     last property of a note is removed (#816). */
+  if (inner.trim() === "") return { inner, is: true, data: undefined };
   let data: unknown;
   try {
     data = parseYaml(inner, QUIET);
   } catch {
-    if (inner.trim() === "") return { inner, is: true, data: undefined };
     const first = inner.split(/\r?\n/).find((l) => l.trim() !== "" && !/^\s*#/.test(l));
     return { inner, is: first !== undefined && KEY_LINE.test(first), data: undefined };
   }
-  const is = inner.trim() === "" || (data !== null && typeof data === "object" && !Array.isArray(data));
+  const is = data !== null && typeof data === "object" && !Array.isArray(data);
   return { inner, is, data };
 }
 
@@ -71,7 +82,11 @@ function judged(inner: string): Judged {
  */
 export function frontBlock(text: string): RegExpExecArray | null {
   const m = BLOCK.exec(text);
-  return m && judge(m[1]!).is ? m : null;
+  if (!m) return null;
+  /* An empty block has no group for its inner text, since it is the first branch that matched:
+     give it `""`, so every reader's `[1]` is what is between the two `---` lines. */
+  if (m[1] === undefined) m[1] = "";
+  return judge(m[1]).is ? m : null;
 }
 
 /** A text's frontmatter found and its YAML read, once, for every reader of it to share. */
@@ -79,9 +94,9 @@ export interface FrontRead {
   /** {@link frontBlock}'s answer. */
   block: RegExpExecArray | null;
   /**
-   * What YAML reads in the block, with `QUIET` — `undefined` when there is no block or YAML cannot
-   * read it, which every reader answers as it answered a parse that threw: with nothing. Shared by
-   * every reader of the text, so read it and never change it.
+   * What YAML reads in the block, with `QUIET` — `undefined` when there is no block, the block is
+   * empty, or YAML cannot read it, which every reader answers as it answered a parse that threw:
+   * with nothing. Shared by every reader of the text, so read it and never change it.
    */
   data: unknown;
 }

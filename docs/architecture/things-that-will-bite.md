@@ -1125,9 +1125,12 @@
   rule further down matches too: the text between them was taken for frontmatter, so the editor, the
   read-only page, search, the index and a print showed only what came after the second rule, and a
   writer (`withTask`, `withTags`, `withTitle`) would have put its line into the person's text (#397).
-  `frontBlock` in `src/note/front.ts` is the one test — a YAML mapping, blank, or a broken block that
-  opens with a `key:` line — and every note-side reader and writer asks it; a new one must not grow
-  its own pattern. Boards (`locateItems`), quizzes and tables (`leadingFront`) ask it too since #643: each
+  `frontBlock` in `src/note/front.ts` is the one test — a YAML mapping, an empty block, blank, or a
+  broken block that opens with a `key:` line — and every note-side reader and writer asks it; a new
+  one must not grow its own pattern. **An empty block is `---\n---`, with nothing between the lines**
+  (#816): Obsidian writes it when every property of a note is removed, and a pattern that waits for
+  a line between the two ran on to the next `---` rule in the body and hid the text above it. The
+  closing line may be the line directly under the opening one, so the group between them is empty. Boards (`locateItems`), quizzes and tables (`leadingFront`) ask it too since #643: each
   had its own pattern that took any leading pair, and a quiz's and a table's did not look behind a
   byte-order mark (#460).
 - **A template's `{{…}}` is not YAML, and `yaml` says so on every parse.** `due: {{date}}` is a flow map

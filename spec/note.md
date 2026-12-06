@@ -32,18 +32,22 @@ Cases: `bom`, `crlf`.
 
 ### Frontmatter
 
-A note has a frontmatter when, after any mark, the text matches
-`^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)`, the shortest such pair, **and** the lines between
-the two `---` (the *inner text*) are one of these:
+A note has a frontmatter when, after any mark, it opens with a `---` line and the **first** later line
+that is `---`, spaces or tabs after it, and a line break or the end of the text closes it — even when
+that closing line is the line directly under the opening one — **and** the lines between the two
+`---` (the *inner text*, possibly empty) are one of these:
 
 1. text the YAML 1.2 core schema reads as a **mapping**;
-2. blank (only white space): an empty frontmatter;
+2. empty, or blank (only white space): an empty frontmatter. Obsidian writes `---\n---` when every
+   property of a note is removed, and it is an empty block, not a rule pair around the text below
+   it;
 3. text YAML **cannot read**, whose first line that is neither blank nor a `#` comment is a key line,
    `^[\p{L}\p{N}_][\p{L}\p{N}_.-]*[ \t]*:([ \t]|$)`. This is a frontmatter somebody broke. It is
    still carried byte for byte, and it means nothing (no key in it is read).
 
 Anything else, such as a sentence, a heading or a YAML list, is not a frontmatter. Then the two `---`
 lines are two Markdown rules in the body. Cases: `rule-pair-is-body`, `empty-frontmatter`,
+`empty-frontmatter-crlf`, `empty-frontmatter-mark`, `empty-frontmatter-mark-crlf`,
 `broken-frontmatter`.
 
 The frontmatter is everything from the first `---` to the line break after the second, and the body

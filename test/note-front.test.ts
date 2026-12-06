@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import { joinNote, splitNote } from "@/note/format";
-import { frontBlock } from "@/note/front";
+import { frontBlock, readFront } from "@/note/front";
 import { eventOf, withEvent } from "@/note/event";
 import { projectOf, withProject } from "@/note/project";
 import { tagsOf, withTags } from "@/note/tags";
@@ -15,6 +15,10 @@ import { fillTemplate } from "@/note/template";
 import { indexTexts, titleOf } from "@/refs/extract";
 import { changeOf, relinkText } from "@/refs/relink";
 import { noteCorpus } from "@/search/corpus";
+import { locateItems } from "@/board/locate";
+import { isItemType } from "@/board/types";
+import { parseQuiz } from "@/quiz/parse";
+import { parseTable } from "@/table/parse";
 
 import { frontId, withId } from "../server/ids";
 import { withoutTitle, withTitle } from "../server/frontmatter";
@@ -121,6 +125,93 @@ describe("a note whose body opens with a rule (#397)", () => {
   });
 });
 
+/*
+ * An empty properties block (#816, F-05). Obsidian writes `---\n---` at the top of a note when every
+ * property is removed. The closing line sits directly under the opening one, so a reader waiting for
+ * a line *between* them ran on to the next `---` rule in the body and hid the text above it.
+ */
+describe("an empty frontmatter block", () => {
+  const BODY = "# Meeting\nAgenda: budget\n\n---\n\nMore text after the rule.\n";
+  const EMPTY = `---\n---\n${BODY}`;
+
+  it("is a frontmatter with nothing in it, and the whole body under it", () => {
+    expect(frontBlock(EMPTY)?.[0]).toBe("---\n---\n");
+    expect(frontBlock(EMPTY)?.[1]).toBe("");
+    expect(readFront(EMPTY).data).toBeUndefined();
+    expect(splitNote(EMPTY)).toEqual({ front: "---\n---\n", body: BODY });
+  });
+
+  it("leaves the body to every reader", () => {
+    expect(taskOf(EMPTY)).toBeUndefined();
+    expect(eventOf(EMPTY)).toBeUndefined();
+    expect(projectOf(EMPTY)).toBeUndefined();
+    expect(tagsOf(EMPTY)).toEqual([]);
+    expect(titleOf(EMPTY)).toBeUndefined();
+    expect(frontId(EMPTY)).toBeNull();
+    /* The heading and the line below it are body, and a rule further down is a rule. */
+    expect(noteCorpus(EMPTY).units.some((u) => u.text.includes("Agenda: budget"))).toBe(true);
+  });
+
+  it.each([
+    ["CRLF line ends", "---\r\n---\r\n", BODY.replaceAll("\n", "\r\n")],
+    ["a byte-order mark", "\uFEFF---\n---\n", BODY],
+    ["a mark and CRLF", "\uFEFF---\r\n---\r\n", BODY.replaceAll("\n", "\r\n")],
+  ])("is one with %s", (_, front, body) => {
+    const text = front + body;
+    expect(frontBlock(text)?.[0]).toBe(front);
+    expect(splitNote(text)).toEqual({ front, body });
+  });
+
+  it("is one at the end of the text, with nothing under it", () => {
+    const text = "---\n---";
+    expect(frontBlock(text)?.[0]).toBe(text);
+    expect(splitNote(text)).toEqual({ front: text, body: "" });
+  });
+
+  it("takes a write into the block, never above it or over the body", () => {
+    const writes = [
+      withTask(EMPTY, { kind: "task", state: "todo" }),
+      withEvent(EMPTY, { start: "2026-11-17" }),
+      withProject(EMPTY, { kind: "project", state: "active" }),
+      withTags(EMPTY, { add: ["pricing"] }),
+      withTitle(EMPTY, "Plan", "note"),
+      withId(EMPTY, "0123456789"),
+    ];
+    for (const out of writes) {
+      expect(out).toMatch(/^---\n[\s\S]+---\n/);
+      expect(out.endsWith(BODY)).toBe(true);
+      expect(splitNote(out).body).toBe(BODY);
+    }
+    expect(taskOf(writes[0]!)).toEqual({ state: "todo" });
+    expect(eventOf(writes[1]!)).toEqual({ start: "2026-11-17" });
+    expect(projectOf(writes[2]!)).toEqual({ state: "active" });
+    expect(tagsOf(writes[3]!)).toEqual(["pricing"]);
+    expect(splitNote(writes[4]!).title).toBe("Plan");
+    expect(frontId(writes[5]!)).toBe("0123456789");
+  });
+
+  it("is read as one by a quiz, a table and a board", () => {
+    const quiz = parseQuiz("---\n---\n\n## What does VACUUM reclaim? {#qvac}\n\n- [x] Dead tuples\n- [ ] Index pages\n");
+    expect(quiz.front).toBe("---\n---\n");
+    expect(quiz.questions.map((q) => q.id)).toEqual(["qvac"]);
+
+    const table = parseTable("---\n---\n\n## Deals {#deals}\n\n| Name {#name} |\n| --- |\n| Acme {#racme} |\n");
+    expect(table.front).toBe("---\n---\n");
+    expect(table.tabs.map((tab) => tab.name)).toEqual(["Deals"]);
+
+    const board = locateItems("---\n---\n\n```md {#a}\nHello.\n```\n", isItemType);
+    expect(board.frontmatter).toBe("");
+    expect(board.items.map((item) => item.id)).toEqual(["a"]);
+    expect(board.items[0]!.body).toBe("Hello.");
+  });
+
+  it("is left alone by a write with nothing to take out", () => {
+    expect(withTask(EMPTY, { kind: null })).toBe(EMPTY);
+    expect(withTags(EMPTY, { remove: ["pricing"] })).toBe(EMPTY);
+    expect(withoutTitle(EMPTY)).toBe(EMPTY);
+  });
+});
+
 describe("behind a byte-order mark (#394 with #397)", () => {
   const BOM = "﻿";
 
@@ -166,5 +257,36 @@ describe("behind a byte-order mark (#394 with #397)", () => {
       [{ id: "plan000001", name: "Budget", kind: "note", title: "Budget" }],
     );
     expect(relinkText(text, "note", change!).text).toBe(text.replace("[[Plan]]", "[[Budget]]"));
+  });
+});
+
+/*
+ * Every kind finds its frontmatter the same way (#643), so an empty block is one to all of them
+ * (#816) — not only a note.
+ */
+describe("an empty frontmatter block in every kind", () => {
+  const QUIZ = "---\n---\n\n## What does VACUUM reclaim? {#qvac}\n\n- [x] Dead tuples\n- [ ] Index pages\n";
+  const TABLE =
+    "---\n---\n\n## Deals {#deals}\n\n| Name {#name} | Amount {#amount number} |\n| --- | --- |\n| Acme {#racme} | 1,200 |\n";
+  const BOARD = "---\n---\n\n```md {#a}\nHello.\n```\n";
+
+  it("is a quiz's own", () => {
+    const quiz = parseQuiz(QUIZ);
+    expect(quiz.front).toBe("---\n---\n");
+    expect(quiz.questions.map((q) => q.id)).toEqual(["qvac"]);
+  });
+
+  it("is a table's own", () => {
+    const table = parseTable(TABLE);
+    expect(table.front).toBe("---\n---\n");
+    expect(table.tabs.map((t) => t.name)).toEqual(["Deals"]);
+    expect(table.diagnostics).toEqual([]);
+  });
+
+  it("is a board's own", () => {
+    const board = locateItems(BOARD, isItemType);
+    expect(board.frontmatter).toBe("");
+    expect(board.bodyStart).toBe("---\n---\n".length);
+    expect(board.items.map((i) => i.id)).toEqual(["a"]);
   });
 });

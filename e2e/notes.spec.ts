@@ -279,6 +279,23 @@ test("a note another tool wrote with several blank lines opens as its paragraphs
   expect(fs.statSync(file).mtimeMs).toBe(before);
 });
 
+test("a note whose properties were all removed opens with the text under an empty block", async ({ page }) => {
+  /* Obsidian leaves `---\n---` when a note's last property goes. The reader used to run to the next
+     `---` rule in the body, so the heading and the line above the rule were frontmatter, off screen. */
+  const md = "---\n---\n# Meeting\nAgenda: budget\n\n---\n\nMore text after the rule.\n";
+  fs.writeFileSync(file, md);
+  const before = fs.statSync(file).mtimeMs;
+  await open(page);
+  await expect(block(page, "Meeting")).toBeVisible();
+  await expect(block(page, "Agenda: budget")).toBeVisible();
+  await expect(block(page, "More text after the rule.")).toBeVisible();
+  await page.waitForTimeout(800);
+  await page.goto("about:blank");
+  await page.waitForTimeout(400);
+  expect(read()).toBe(md);
+  expect(fs.statSync(file).mtimeMs).toBe(before);
+});
+
 test("the slash menu offers only what a Markdown file can say", async ({ page }) => {
   await open(page);
   await endOf(page, "The last paragraph.");

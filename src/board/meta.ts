@@ -142,8 +142,10 @@ export function withMeta(
 
   const innerStart = docStart + (text.startsWith("---\r\n", docStart) ? 5 : 4);
   /* The lines are the block's without their breaks, joined again in the block's line ending: the
-     pattern leaves the last line's break outside, with the closing `---`. */
-  const lines = patchLines(yaml.split(/\r?\n/), have, patch);
+     pattern leaves the last line's break outside, with the closing `---`. An empty block holds no
+     line at all, so the keys written go in with the break the block does not have (#816). */
+  const lines = patchLines(yaml === "" ? [] : yaml.split(/\r?\n/), have, patch);
   if (lines === null) return head + withEol(`---\n${stringifyYaml(meta)}---\n`, eol) + body;
-  return text.slice(0, innerStart) + lines.join(eol) + text.slice(innerStart + yaml.length);
+  const inner = yaml === "" && lines.length ? `${lines.join(eol)}${eol}` : lines.join(eol);
+  return text.slice(0, innerStart) + inner + text.slice(innerStart + yaml.length);
 }

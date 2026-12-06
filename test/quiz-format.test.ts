@@ -630,3 +630,18 @@ describe("a folder of quizzes as one run", () => {
     expect(folderOfRun(null)).toBeNull();
   });
 });
+
+/*
+ * An empty frontmatter — `---\n---`, what Obsidian leaves when every property is removed (#816) —
+ * is a block, so the quiz's first heading is not read as one and is a question.
+ */
+describe("an empty frontmatter block", () => {
+  it("leaves the text under it as the quiz", () => {
+    const text = "---\n---\n\n## What does VACUUM reclaim? {#qvac}\n\n- [x] Dead tuples\n- [ ] Index pages\n";
+    const quiz = parseQuiz(text);
+    expect(quiz.front).toBe("---\n---\n");
+    expect(quiz.questions.map((q) => q.id)).toEqual(["qvac"]);
+    expect(quiz.questions[0]!.prompt).toBe("What does VACUUM reclaim?");
+    expect(codes(text)).toEqual([]);
+  });
+});

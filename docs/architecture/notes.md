@@ -22,10 +22,11 @@ follows from, and it is measured (*Things that will bite*).
 
 **A frontmatter is a block that is one** (`src/note/front.ts`, #397). Two `---` lines are also two
 Markdown rules, so the pair at the start of a file is a frontmatter only when YAML reads what is
-between them as a mapping, or there is nothing but blank lines between them, or — a frontmatter
-somebody broke, still carried byte for byte — YAML cannot read it but its first line is a `key:`
-line. A body that opens with a rule, a sentence, and another rule is all body: drawn, searched and
-linked as such. Every reader and writer of a note's frontmatter asks `frontBlock` — `splitNote`, the
+between them as a mapping, or there is nothing at all between them — Obsidian's empty properties
+block, `---\n---`, written when every property of a note is removed (#816) — or nothing but blank
+lines between them, or — a frontmatter somebody broke, still carried byte for byte — YAML cannot read
+it but its first line is a `key:` line. A body that opens with a rule, a sentence, and another rule
+is all body: drawn, searched and linked as such. Every reader and writer of a note's frontmatter asks `frontBlock` — `splitNote`, the
 task, project, event, tag, title and id readers and their writers, `fillTemplate`, the index and a
 rename's relink — so a writer never puts a `kind:` line into text the page draws as the body; it
 grows a frontmatter above the rule instead. A board, a quiz and a table find theirs the same way

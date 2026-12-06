@@ -2,12 +2,14 @@
 //! before it asks YAML whether what is inside is a mapping:
 //!
 //! ```text
-//! /^﻿?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/
+//! /^﻿?---\r?\n([\s\S]*?)(?<=\n)---[ \t]*(?:\r?\n|$)/
 //! ```
 //!
-//! A text the pattern does not match has no frontmatter to any reader (`frontBlock` is `null`), so
-//! every field the listing reports of it is the field of `""`. Whether a block that *does* match is
-//! a frontmatter is YAML's question, and stays the TypeScript's.
+//! The closing `---` sits at the start of a line, and the lazy group ends just before it; an empty
+//! block — `---\n---`, which Obsidian writes when every property of a note is removed — therefore
+//! matches with an empty group (#816). A text the pattern does not match has no frontmatter to any
+//! reader (`frontBlock` is `null`), so every field the listing reports of it is the field of `""`.
+//! Whether a block that *does* match is a frontmatter is YAML's question, and stays the TypeScript's.
 
 /// Whether `text` matches the pattern above.
 pub fn opens_with_block(text: &str) -> bool {
@@ -16,9 +18,12 @@ pub fn opens_with_block(text: &str) -> bool {
     let Some(inner) = s.strip_prefix("\r\n").or_else(|| s.strip_prefix('\n')) else {
         return false;
     };
-    // The lazy group ends at the first `\n` (a `\r` before it is the pattern's `\r?`, either way)
-    // that is followed by `---`, any spaces and tabs, and a line end or the end of the text.
-    inner.match_indices('\n').any(|(at, _)| closes(&inner[at + 1..]))
+    // The closing line may be the line directly under the opening one — an empty block, which
+    // Obsidian writes when every property of a note is removed (#816).
+    closes(inner)
+        // The lazy group ends at the first `\n` (a `\r` before it is the pattern's `\r?`, either
+        // way) that is followed by `---`, any spaces and tabs, and a line end or the end of the text.
+        || inner.match_indices('\n').any(|(at, _)| closes(&inner[at + 1..]))
 }
 
 fn closes(rest: &str) -> bool {
@@ -39,6 +44,11 @@ mod tests {
             "---\r\ntitle: a\r\n---\r\nbody",
             "\u{FEFF}---\ntitle: a\n---\n",
             "---\n\n---\n",
+            "---\n---\n",
+            "---\n---",
+            "---\r\n---\r\nbody",
+            "\u{FEFF}---\n---\nbody",
+            "---\n--- \t\nb",
             "---\na\n--- \t\nb",
             "---\na\r\n---",
         ] {
@@ -47,7 +57,6 @@ mod tests {
         for no in [
             "",
             "no frontmatter",
-            "---\n---\n",
             "---\ntitle: a\n",
             " ---\na\n---\n",
             "---\na\n---x\n",
