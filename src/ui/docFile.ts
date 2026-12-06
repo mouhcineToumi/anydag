@@ -31,7 +31,7 @@ import { registerPendingWrites } from "./pendingWrites";
 /** The kinds whose page edits the whole text through this — a note has its own, with an editor in it. */
 export type DocFileKind = "quiz" | "table";
 
-type DocFileState =
+export type DocFileState =
   | { status: "loading" }
   | { status: "problem"; problem: LoadProblem }
   | { status: "ready"; text: string; saving: boolean; failed: boolean }
@@ -64,7 +64,11 @@ async function putDoc(kind: DocFileKind, name: string, text: string, base: strin
   }
 }
 
-class DocFileController {
+/**
+ * Exported for `qa/props/save-model.test.ts` (#834) only: the controller is the part of a quiz's or a
+ * table's page that runs in Node, so the model of SM-SAVE drives it without a DOM. Pages use the hook.
+ */
+export class DocFileController {
   /** What the page holds, what the server last said it holds, and the sha1 of that. */
   mine = "";
   saved = "";

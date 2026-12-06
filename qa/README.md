@@ -19,6 +19,7 @@ the same workers, which have already imported what it imports — the server, th
 | `props/front.test.ts` | where frontmatter ends; F-05 | J-NOTES |
 | `props/note-body.test.ts` | the note editor through headless BlockNote: N1 untouched = same bytes, N2 one paragraph retyped, N3 `merge3` | J-NOTES |
 | `props/table-model.test.ts` | table op sequences against a model, T1–T4; F-06, F-07 (fixed) | J-TABLES |
+| `props/save-model.test.ts` | SM-SAVE: the note, quiz and table save loops and the event row against one model, P1–P4, on a fake server whose answers fast-check's scheduler orders; #583, #584, #588, #450, F-12–F-16 | J-NOTES, J-TABLES, J-QUIZZES, J-EVENTS |
 | `props/series.test.ts` | repeats against an independent walk, O1–O3, DST | J-EVENTS |
 | `props/grammar.test.ts` | 12 grammars on generated sources, G1–G3; F-11 | J-BOARDS |
 | `server/tasks-model.test.ts` | random task actions through the real routes, invariants I1–I5; F-04 | J-TASKS, J-PLAN |
@@ -112,6 +113,44 @@ request that found it files it and commits it as above.
 | F-09 | #819 | `phase2/sync.test.ts` | `it.fails`, phase 2, out of the gate |
 | F-10 | #825 | `ui/window-row.test.ts` | fixed (#865): a plain test |
 | F-11 | #821 | `props/grammar.test.ts` | `it.fails` |
+| F-12 | #884 | `props/save-model.test.ts` | `it.fails` |
+| F-13 | #885 | `props/save-model.test.ts` | `it.fails` |
+| F-14 | #886 | `props/save-model.test.ts` | `it.fails` |
+| F-15 | #887 | `props/save-model.test.ts` | `it.fails` |
+| F-16 | #888 | `props/save-model.test.ts` | `it.fails`, three (quiz, table, note) |
+| F-17 | #889 | `props/save-model.test.ts` | the note's loop and the event row run as pinned copies (`PINS`) |
+| SM-SAVE | #583, #584, #588, #450 | `props/save-model.test.ts` | `it.fails`, filed before the model found them |
+
+## SM-SAVE — the save loop (#834)
+
+`qa/state-machines.md` will hold it once #826 writes the agreed machines in; until then, the states as
+`props/save-model.test.ts` has them. One machine for the note, the quiz and the table (decision Q7):
+
+| State | Quiz and table (`DocFileController`) | Note (`NoteView`) | Left by |
+|---|---|---|---|
+| `loading` | `loading` | `loading` | the first read's answer |
+| `saved` | `ready`, not saving, not failed | `ready`, the editor equal to `held` | an edit, an outside write |
+| `saving` | `ready`, `saving` | `ready` with a timer or a write out (nothing says so) | the write's answer |
+| `failed` | `ready`, `failed` | `failed` (`retrying` or not) | a retry or the next edit that lands |
+| `conflict` | `conflict` | `conflict` | *Keep mine*, *Use theirs* |
+| `problem` | `problem` (missing, unreadable, unreachable) | `problem` | *Try again* |
+| `deleted` | — (a delete is `problem: missing`) | `deleted` | — |
+
+**The model** is what the file holds (`FakeServer`), what the editor shows (and the conflict view), and
+what was typed: every token the person typed and has not given up with *Use theirs*. **The events** are
+a person typing (the way that kind's form builds an edit), *Keep mine*, *Use theirs*, time passing,
+another writer changing or deleting the file, and the change feed; each request is answered 200, 400,
+404, 409 (the merge succeeding or failing), 413, 5xx, dropped, or landed with its answer lost.
+**The properties:** P1 what was typed is never lost (after every step); P2 every stop that is not
+"saved" is one of the forms (`failed`, `conflict`, `problem`, `deleted`); P3 at a stop, a screen that
+differs from the file is one of those forms; P4 with the server healthy again, answering the question
+and typing once more ends saved, or on the card of a file that is gone. The event row (#809, which
+replaced #611's card) saves once through `/__board/create`, not through this loop, and is held to
+P1, P2 and P4 on the same server: #611 does not reproduce there.
+
+A case that breaks a property the way a held finding does is skipped (`HELD`, with `fc.pre`), so the
+property runs past it; `QA_SAVE_FIND=<finding>` holds every one but that one, to see it shrunk. The
+gate's 100 cases reach #583, #450 and F-12–F-15; #584, #588 and F-16 need the deep run's count.
 
 ## Phase 2
 

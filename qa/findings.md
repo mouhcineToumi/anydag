@@ -37,6 +37,12 @@ test names its issue.
 | F-06 | J-TABLES | A cell typed with `<br>` or `\|` reads back changed | input coerced | low | #823 |
 | F-01 | J-CONVERT | Turned into a note and back is not byte for byte for app-made projects, and for tasks written in another order | file bytes changed on save | low | #824 |
 | F-10 | J-SHELL | On a phone, "All tasks · 3 open" counts tabs, and reads as three open tasks (there are four) | cosmetic | cosmetic | #825, fixed (#865) |
+| F-12 | J-NOTES | What is typed into a note while a save that merges is out is dropped by the merge's `adopt` | data loss | major | #884 |
+| F-15 | J-NOTES | After a save that failed and is not retried, an outside write replaces the note's unsaved text | data loss | major | #887 (#588 is the conflict state) |
+| F-16 | J-NOTES, J-TABLES, J-QUIZZES | *Use theirs* shows the file as it was at the conflict, not as it is now, and says nothing | wrong state | minor | #888 |
+| F-13 | J-NOTES | A note whose re-read after an outside write fails keeps the old text without a word | swallowed failure | minor | #885 (#606 is the quiz's opposite) |
+| F-14 | J-NOTES | A save that lands through the merge leaves "could not be saved" up | wrong state | minor | #886 |
+| F-17 | J-NOTES, J-EVENTS | The note's save loop and the event row run only inside React components, out of a Node test's reach | testability | minor | #889 |
 
 ## Findings
 
@@ -201,6 +207,14 @@ test names its issue.
 - **Test:** `qa/ui/window-row.test.ts` › *F-10*; screenshot `tasks-all-390.png` (from
   `qa/browser/survey.mjs`).
 - **Issue:** #825, fixed by #865; its test is now a plain one.
+
+### F-12 to F-17 — the save loop (SM-SAVE, #834)
+
+Found by `qa/props/save-model.test.ts`, the model of SM-SAVE (see `README.md`, *SM-SAVE*), each the case
+fast-check shrank to, replayed literally in the file's `findings` block; the issues carry the steps,
+the cause and the test. The model also found four bugs filed before it: #583 and #584 (quiz and
+table), #588 and #450 (note); their replays are there too. #611 does not reproduce: #809 replaced
+the New event card with the event row, which keeps its words and says why.
 
 ## Also seen (not new, or not a bug)
 
