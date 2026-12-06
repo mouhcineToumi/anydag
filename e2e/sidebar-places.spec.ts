@@ -39,10 +39,6 @@ interface Edges {
   right: number;
 }
 
-async function ready(page: Page): Promise<void> {
-  await page.waitForFunction(() => document.documentElement.dataset.dagReady === "1", null, { timeout: 20_000 });
-}
-
 /** A box's edges, rounded to the pixel: a layout fact, not a sub-pixel one. */
 async function edges(page: Page, selector: string): Promise<Edges> {
   const box = await page.locator(selector).first().boundingBox();
@@ -53,8 +49,11 @@ async function edges(page: Page, selector: string): Promise<Edges> {
 /** The sidebar, open: docked on a laptop, the sheet on a phone. */
 async function openColumn(page: Page, width: number): Promise<void> {
   await page.setViewportSize({ width, height: 900 });
-  await page.goto(`/?board=${folder}/plan`);
-  await ready(page);
+  /* Home, not a board: nothing here is measured on a canvas, and a board's `data-dag-ready` waits on
+     its layout and fonts — slow on a loaded runner, and never set by a page that is not a board
+     (the flake of #876). The sidebar and its rows are what this needs, so those are what it waits for. */
+  await page.goto("/");
+  await expect(page.locator("[data-dag-sidebar-toggle]")).toBeVisible();
   if (width < 600) await page.locator("[data-dag-sidebar-toggle]").click();
   await expect(page.locator("[data-dag-sidebar]")).toBeVisible();
   /* The sheet rises into place: measure it where it stays. */
