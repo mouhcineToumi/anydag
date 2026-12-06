@@ -47,6 +47,16 @@ request that names one still land.
 pairing a device, *Sync now* or revoking one stays in the pane that asked. Linking a vault does not:
 see *A link outlives Settings* in [`sync.md`](sync.md).
 
+**A saved copy that could not be read is said once (#851).** `pull()` runs before the app mounts, so
+it cannot draw anything: when the two reads fail it leaves `settingsUnread()` set (`sync.ts`) and the
+app opens on this browser's copy as it always did. `SettingsUnread` (`src/ui/SettingsUnread.tsx`,
+drawn by `Shell`) then says it as a toast in the alert role — *Settings not read. Using this browser's
+copy.* (one line, which the toast never wraps; its title holds the same words) — with **Try again**, which reads the saved copies once more
+(`readSettingsAgain`) and, when they answer, adopts them and loads the page again, because every
+component read its preference from this browser's copy as it mounted and nothing listens for a saved
+one arriving. While they still do not answer the toast stays; its × says it is not wanted again on
+this page. With the settings' sync switched off nothing is read, so nothing is said.
+
 **The theme and the AI choices are the person's (#191).** Both used to be the vault's, so opening a
 second vault changed how the app looked, and the Assistant could start on another provider. Now:
 

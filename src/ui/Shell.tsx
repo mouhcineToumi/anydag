@@ -92,6 +92,7 @@ import { ToastHost } from "./Toast";
 import { TelemetryPrompt } from "@/telemetry/Prompt";
 import { leaveGoneVault } from "@/sync/work";
 import { SyncWorkNotice } from "@/sync/WorkNotice";
+import { SettingsUnread } from "./SettingsUnread";
 import type { NewTab } from "./tabs/intent";
 import { ancestors, follow, freeName, keyOf, leaf, parentOf, rebase, type Change } from "./tree";
 
@@ -1335,6 +1336,8 @@ export function Shell({
           {tagging ? <TagPopover what={tagging} tags={tags[tagging.name] ?? NO_TAGS} onClose={stopTagging} /> : null}
           {/* How a link that outlived Settings ended (#678). */}
           {cloud ? <SyncWorkNotice /> : null}
+          {/* The saved settings that could not be read before the app mounted (#851). */}
+          <SettingsUnread />
           {cloud ? <TelemetryPrompt page={asking} /> : null}
         </ToastHost>
       </SidebarContext.Provider>

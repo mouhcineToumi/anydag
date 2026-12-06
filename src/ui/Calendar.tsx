@@ -72,6 +72,7 @@ import { cardButton, hrefOf, itemWords, menuAsked, openingClick, outsideWords, u
 import { useCalendarCard, type Answered } from "./CalendarCard";
 import { CardPress, useCardOpener } from "./cardPress";
 import { heldBy, itemHand } from "./calendarHand";
+import { ListNotRead, useListProblem } from "./ListProblem";
 import { calDrop, isMove, taskIn, type CalVerdict } from "./calendarMoves";
 import type { Says } from "./calendarWrite";
 import { useCalendarDrag } from "./useCalendarDrag";
@@ -374,6 +375,7 @@ export function CalendarView({
   locked?: boolean;
 }) {
   const minute = useMinute();
+  const { failed } = useListProblem();
   const today = dayOf(minute);
   const phone = usePhone();
   const [layouts, onLayout] = useLayouts();
@@ -760,7 +762,10 @@ export function CalendarView({
           >
             <Stale calendars={outside.calendars} />
             <Dropped said={dropped.said} />
-            {view === "month" ? (
+            {!list.loaded && failed ? (
+              /* Days that say *Nothing yet* when the listing was never read read as an empty vault (#851). */
+              <ListNotRead title="Can't read your calendar" data={{ "data-dag-calendar-failed": "" }} />
+            ) : view === "month" ? (
               <MonthRange
                 phone={phone}
                 first={first}

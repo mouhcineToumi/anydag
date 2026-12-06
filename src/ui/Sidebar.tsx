@@ -55,7 +55,6 @@ import {
   Table2,
   Tags,
   Trash2,
-  TriangleAlert,
   Upload,
   Workflow,
   X,
@@ -80,7 +79,9 @@ import { currentVault } from "@/vault/current";
 import { useVaults } from "@/vault/useVaults";
 
 import { askPage, type ChromeRequest } from "./chrome";
+import { LIST_NOT_READ } from "./ListProblem";
 import { Lockup } from "./Logo";
+import { StateForm } from "./StateForm";
 import { PlaceRow, PinnedTaskRow, PinnedViewRow, TaskPlaceRow } from "./PlaceRow";
 import { PLACES, useAwayPlaces, type PlaceId } from "./places";
 import { askRename, removeKeptView, useKeptList } from "./keptStore";
@@ -1749,15 +1750,17 @@ export function Sidebar({
       >
         {failed ? (
           /* The third state of the tree's empty slot. Not *Loading your files…* for ever: a server
-             that answers 500 or does not answer at all says so, and the way back is one press. */
-          <div className="dag-sidebar__failed" role="alert" data-dag-sidebar-failed="">
-            <TriangleAlert {...ICON} className="dag-sidebar__failed-mark" aria-hidden="true" />
-            <p className="dag-sidebar__failed-title">Can't reach your files</p>
-            <p className="dag-sidebar__failed-line">AnyDag's server isn't answering. Nothing you saved is lost.</p>
-            <button type="button" className="dag-sidebar__retry" data-dag-sidebar-retry="" onClick={() => onRetry?.()}>
-              Try again
-            </button>
-          </div>
+             that answers 500 or does not answer at all says so, and the way back is one press. The
+             one state form (#665), at the column's width (#851). */
+          <StateForm
+            heading="h2"
+            title="Can't reach your files"
+            sentence={LIST_NOT_READ}
+            role="alert"
+            className="dag-panel__state dag-sidebar__failed"
+            actions={[{ label: "Try again", onClick: () => onRetry?.(), data: { "data-dag-sidebar-retry": "" } }]}
+            data={{ "data-dag-sidebar-failed": "" }}
+          />
         ) : null}
         {lines.length === 0 && loading && !failed ? (
           <p className="dag-sidebar__none" role="status" data-dag-sidebar-loading="">

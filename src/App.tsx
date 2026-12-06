@@ -125,6 +125,7 @@ import { DEFAULT_THEME, THEMES, THEME_NAMES, paperTheme, useTheme } from "@/them
 import { ExportButton, NOTE_EXPORTS, QUIZ_EXPORTS, boardExports, exportRows } from "@/ui/Export";
 import { FileProblem } from "@/ui/FileProblem";
 import { ServerLostPage, useServerLost } from "@/ui/ServerLost";
+import { ListProblemProvider } from "@/ui/ListProblem";
 import { PageLoading, StateForm } from "@/ui/StateForm";
 import { Button, IconButton } from "@/ui/controls";
 import { stepOrder } from "@/ui/taskModel";
@@ -569,6 +570,7 @@ export function App() {
      both pages and reads the same answer the search and the feedback card do. **Before the query**,
      because a pop back to a renamed file is answered by the list. */
   const { tree: list, failed: listFailed, retry: retryList } = useBoardList(useAccount()?.uid ?? null);
+  const problem = useMemo(() => ({ failed: listFailed, retry: retryList }), [listFailed, retryList]);
   const [query, setQuery, go, swap, entryTab] = useQuery(list);
   const snapshot = query.get("snapshot") === "1";
   const ai = useAi();
@@ -866,88 +868,90 @@ export function App() {
   if (snapshot) return <SearchDoor value={openSearch}>{page}</SearchDoor>;
   return (
     <SearchDoor value={openSearch}>
-      <Shell
-        boards={list.boards}
-        notes={list.notes}
-        folders={list.folders}
-        titles={list.titles}
-        ids={list.ids}
-        tasks={list.tasks}
-        taskFolder={list.taskFolder}
-        projects={list.projects}
-        events={list.events}
-        tags={list.tags}
-        quizzes={list.quizzes}
-        questions={list.questions}
-        tables={list.tables}
-        attachments={list.files}
-        sizes={list.sizes}
-        loading={!list.loaded}
-        listFailed={listFailed}
-        onRetryList={retryList}
-        board={board}
-        note={note}
-        quiz={quiz}
-        table={table}
-        file={file}
-        tasksOpen={tasks}
-        taskPlace={tasksPlaceOf(query)}
-        openTasks={openTasks}
-        calendarOpen={calendar}
-        openCalendar={openCalendar}
-        graphOpen={graph}
-        openGraph={openGraph}
-        quizzesOpen={quizzes}
-        openQuizzes={openQuizzes}
-        trashOpen={trash}
-        openTrash={openTrash}
-        assistantOpen={assistant}
-        searchOpen={search}
-        openAssistant={openAssistantPage}
-        openHome={goHome}
-        open={open}
-        row={
-          <WindowRow
-            tabs={tabs}
-            active={active}
-            titles={list.titles}
-            onSwitch={switchTab}
-            onClose={closeDocTab}
-            onCloseOthers={closeOtherTabs}
-            onReopen={reopenTab}
-            onMove={moveDocTab}
-            onNew={newDocTab}
-          />
-        }
-      >
-        {frames}
-        <TaskFileDrop list={list} />
-        {closedTabs.note ? (
-          <Toast
-            icon={closedTabs.note.trashed ? Trash2 : X}
-            data-dag-doctabs-closed={closedTabs.note.trashed ? "trash" : "gone"}
-            title={closedTabs.note.text}
-            timeout={10_000}
-            onTimeout={closedTabs.dismiss}
-            onDismiss={closedTabs.dismiss}
-            actions={
-              closedTabs.note.trashed ? (
-                <Button
-                  data-dag-doctabs-closed-trash=""
-                  onClick={() => {
-                    closedTabs.dismiss();
-                    openTrash();
-                  }}
-                >
-                  View trash
-                </Button>
-              ) : undefined
-            }
-          >
-            <ToastWords>{closedTabs.note.text}</ToastWords>
-          </Toast>
-        ) : null}
-      </Shell>
+      <ListProblemProvider value={problem}>
+        <Shell
+          boards={list.boards}
+          notes={list.notes}
+          folders={list.folders}
+          titles={list.titles}
+          ids={list.ids}
+          tasks={list.tasks}
+          taskFolder={list.taskFolder}
+          projects={list.projects}
+          events={list.events}
+          tags={list.tags}
+          quizzes={list.quizzes}
+          questions={list.questions}
+          tables={list.tables}
+          attachments={list.files}
+          sizes={list.sizes}
+          loading={!list.loaded}
+          listFailed={listFailed}
+          onRetryList={retryList}
+          board={board}
+          note={note}
+          quiz={quiz}
+          table={table}
+          file={file}
+          tasksOpen={tasks}
+          taskPlace={tasksPlaceOf(query)}
+          openTasks={openTasks}
+          calendarOpen={calendar}
+          openCalendar={openCalendar}
+          graphOpen={graph}
+          openGraph={openGraph}
+          quizzesOpen={quizzes}
+          openQuizzes={openQuizzes}
+          trashOpen={trash}
+          openTrash={openTrash}
+          assistantOpen={assistant}
+          searchOpen={search}
+          openAssistant={openAssistantPage}
+          openHome={goHome}
+          open={open}
+          row={
+            <WindowRow
+              tabs={tabs}
+              active={active}
+              titles={list.titles}
+              onSwitch={switchTab}
+              onClose={closeDocTab}
+              onCloseOthers={closeOtherTabs}
+              onReopen={reopenTab}
+              onMove={moveDocTab}
+              onNew={newDocTab}
+            />
+          }
+        >
+          {frames}
+          <TaskFileDrop list={list} />
+          {closedTabs.note ? (
+            <Toast
+              icon={closedTabs.note.trashed ? Trash2 : X}
+              data-dag-doctabs-closed={closedTabs.note.trashed ? "trash" : "gone"}
+              title={closedTabs.note.text}
+              timeout={10_000}
+              onTimeout={closedTabs.dismiss}
+              onDismiss={closedTabs.dismiss}
+              actions={
+                closedTabs.note.trashed ? (
+                  <Button
+                    data-dag-doctabs-closed-trash=""
+                    onClick={() => {
+                      closedTabs.dismiss();
+                      openTrash();
+                    }}
+                  >
+                    View trash
+                  </Button>
+                ) : undefined
+              }
+            >
+              <ToastWords>{closedTabs.note.text}</ToastWords>
+            </Toast>
+          ) : null}
+        </Shell>
+      </ListProblemProvider>
     </SearchDoor>
   );
 }

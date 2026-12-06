@@ -22,6 +22,21 @@ the task's file, and a sidebar row dropped on the canvas places it.
     ---
     The copy is in [Pricing draft](dag:7q2m9xk4tb).
 
+### A listing that could not be read (#851)
+
+**All tasks, its Inbox and the Calendar are drawn from the listing**, `/__board/list`, and a first
+read that fails with no kept copy to draw is said in **the one state form** (`ListNotRead` in
+`src/ui/ListProblem.tsx`: *Can't read your tasks* or *Can't read your calendar*, one sentence saying
+the server isn't answering and nothing saved is lost, and **Try again**, in the alert role at the top of the reading
+column) — never *Reading the tasks…* for good, and never days that say *Nothing yet* as though the vault
+were empty. `useBoardList` holds the answer for the window (`failed`, `retry`); `App` provides it through
+`ListProblemProvider`, so a page reads it with `useListProblem()` without the flag being passed through
+every page between. A kept list that is on screen is not replaced: only the sidebar says a later failure,
+over the dimmed rows (*The list is drawn from what this browser kept* in [`sidebar.md`](sidebar.md)). The
+Calendar asks nothing of `GET /__board/calendar` — that route is the API's and the MCP tool's; the page
+works the same answer out over the listing — so its first read is the listing's.
+`e2e/first-read.spec.ts` presses *Try again* on each; `e2e/failure-states.spec.ts` holds the cells.
+
 ### The places under Tasks (#724, decision T4.1)
 
 Tasks is one row in the sidebar, and the places inside it are pages of their own: **Inbox**, **This

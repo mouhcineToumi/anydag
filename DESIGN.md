@@ -1337,7 +1337,9 @@ sentence, and at most two actions, at the top of the page's reading column where
 begin. No picture and no centred card. It is `StateForm` in `src/ui/StateForm.tsx`: `dag-state`,
 `dag-state__title` (the `dag-voice-title` voice), `dag-state__sentence` (body text in `slate`) and
 `dag-state__acts` (the chrome's `Button`s, the first filled). A failed file is a page that keeps its
-tab; a lost server takes the page; a list with nothing in it says so where its rows would begin. A
+tab; a lost server takes the page; a list with nothing in it says so where its rows would begin; a listing that
+could not be read says so in the same place in the alert role, with *Try again* (#851), and the sidebar's column says it
+the same way at its own width. A read that fails before the app mounts — the saved settings — is one toast, told once. A
 state's own `h1` is the page's one title; a state inside a page that already has one is an `h2`.
 
 **Loading is quiet, then a line.** The page's frame draws at once and its body stays blank for

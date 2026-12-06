@@ -6,6 +6,7 @@ import { refuseLocked } from "@/settings/lock";
 
 import { Button } from "./controls";
 import { blankDraft, NewTaskRow, type NewTaskDraft } from "./NewTask";
+import { ListNotRead, useListProblem } from "./ListProblem";
 import { PageLoading, StateForm } from "./StateForm";
 import {
   openRowMenu,
@@ -224,6 +225,8 @@ function InboxAnswers({ row, onAnswer }: { row: Row; onAnswer(row: Row, which: I
 
 /** The empty place: what it is, one sentence, one action — the one form for an empty state (#665). */
 function InboxEmpty({ loaded, empty, locked, onNew }: { loaded: boolean; empty: boolean; locked: boolean; onNew(): void }) {
+  const { failed } = useListProblem();
+  if (!loaded && failed) return <ListNotRead title="Can't read your tasks" data={{ "data-dag-tasks-failed": "" }} />;
   if (!loaded) return <PageLoading label="Reading the tasks…" className="dag-tasks__loading" />;
   if (!empty) return null;
   return (

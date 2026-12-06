@@ -35,6 +35,7 @@ import { refuseLocked } from "@/settings/lock";
 import { Button, IconButton } from "./controls";
 import { FilterPopover } from "./HeaderPopover";
 import { ListRow } from "./ListRow";
+import { ListNotRead, useListProblem } from "./ListProblem";
 import { PageLoading, StateForm } from "./StateForm";
 import { ProjectChip } from "./ProjectBar";
 import { TagChips, TagSelect } from "./tags/TagFilter";
@@ -615,8 +616,10 @@ function tasksCount(loaded: boolean, total: number, counted: Counted, filtered: 
   return countLine(counted, filtered);
 }
 
-/** A vault with no task yet, or a list still being read (#665). */
+/** A vault with no task yet, a list still being read (#665), or one that could not be read (#851). */
 export function TasksEmpty({ loaded, total, layout = "list" }: { loaded: boolean; total: number; layout?: TasksLayout }) {
+  const { failed } = useListProblem();
+  if (!loaded && failed) return <ListNotRead title="Can't read your tasks" data={{ "data-dag-tasks-failed": "" }} />;
   if (!loaded) return <PageLoading label="Reading the tasks…" className="dag-tasks__loading" />;
   if (total !== 0) return null;
   return (
