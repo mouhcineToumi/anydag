@@ -202,3 +202,69 @@ test("the page hears a delete made somewhere else, and a folder is one entry", a
   await expect.poll(() => fs.existsSync(path.join(dirOf(ws), "work", "Notes.board.md"))).toBe(true);
   expect(fs.existsSync(path.join(dirOf(ws), "work", "Plan.board.md"))).toBe(true);
 });
+
+/**
+ * One reading column (#861, decisions 4.0 and 5.0): the sentence over the days, the state form and the
+ * days' headings start at one left edge, at 1440, 1024 and 390px, and a state is the first thing in the
+ * column — no line above it. The left edge is where the text starts, not where its box does.
+ */
+const textLeft = (page: Page, selector: string): Promise<number> =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect().left;
+    });
+
+for (const width of [1440, 1024, 390]) {
+  test(`the Trash page keeps one left edge for its sentence, its state and its days at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width > 700 ? 900 : 844 });
+    const ws = await workspace(page);
+    const url = `/?trash=1&vault=${ws}`;
+    const column = ".dag-trash__column";
+
+    /* An empty trash: the state is the column's first child, its heading where content would begin. */
+    await page.goto(url);
+    const title = "[data-dag-trash-none] .dag-state__title";
+    await expect(page.locator(title)).toBeVisible({ timeout: 15_000 });
+    expect(await page.locator(`${column} > :first-child`).evaluate((el) => el.hasAttribute("data-dag-trash-none"))).toBe(true);
+    const empty = await textLeft(page, title);
+    expect(await textLeft(page, "[data-dag-trash-none] .dag-state__sentence")).toBe(empty);
+    const col = (await page.locator(column).boundingBox())!;
+    expect(col.width).toBeLessThanOrEqual(650);
+
+    /* With items: the sentence and the first day's heading are at that edge. */
+    const name = await make(page, ws, "plan", "Plan");
+    await trashed(page, ws, name);
+    await expect(entry(page, name)).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("[data-dag-trash-days]")).toBeVisible();
+    expect(await textLeft(page, "[data-dag-trash-days]")).toBe(empty);
+    expect(await textLeft(page, ".dag-trash__heading > span")).toBe(empty);
+    expect((await page.locator(column).boundingBox())!.x).toBe(col.x);
+
+    /* Nothing matching: the state again, with no sentence above it, at the same edge. */
+    await page.locator("[data-dag-trash-filter]").fill("zzzz");
+    await expect(page.locator(title)).toBeVisible();
+    await expect(page.locator("[data-dag-trash-days]")).toHaveCount(0);
+    expect(await textLeft(page, title)).toBe(empty);
+  });
+}
+
+/** How it looks in every theme, the empty trash and one with an item in it, cut to the page body. */
+for (const theme of ["paper", "paper-dark", "neutral", "neutral-dark"] as const) {
+  test(`the Trash page's column, in ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const ws = await workspace(page);
+    await page.goto(`/?trash=1&vault=${ws}&theme=${theme}`);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme, { timeout: 30_000 });
+    await expect(page.locator("[data-dag-trash-none]")).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("[data-dag-trash]")).toHaveScreenshot(`trash-empty-${theme}.png`);
+
+    const name = await make(page, ws, "plan", "Plan");
+    await trashed(page, ws, name);
+    await expect(entry(page, name)).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("[data-dag-trash]")).toHaveScreenshot(`trash-items-${theme}.png`);
+  });
+}
