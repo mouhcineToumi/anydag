@@ -135,8 +135,10 @@ function Row({ listed: p, onOpen }: { listed: ListedProject; onOpen(name: string
         <>
           <span className="dag-projects__state">{PROJECT_STATE_LABEL[p.project.state]}</span>
           <span
-            className="dag-projects__target"
+            /* *Overdue* is drawn as a task list draws it: `.dag-task-due[data-overdue]`, heavy and `dangerText`. */
+            className={target?.late ? "dag-projects__target dag-task-due" : "dag-projects__target"}
             data-dag-project-target={p.project.target ?? ""}
+            data-overdue={target?.late ? "" : undefined}
             data-late={target?.late ? "" : undefined}
           >
             {target?.words ?? "No target date"}

@@ -524,7 +524,12 @@ function Group({
           <ChevronDown size={14} strokeWidth={2} aria-hidden="true" />
           <span className="dag-projectpage__name">{label}</span>
           {date ? (
-            <span className="dag-projectpage__date" data-dag-milestone-date={date} data-late={late ? "" : undefined}>
+            <span
+              className={late ? "dag-projectpage__date dag-task-due" : "dag-projectpage__date"}
+              data-dag-milestone-date={date}
+              data-overdue={late ? "" : undefined}
+              data-late={late ? "" : undefined}
+            >
               {late ? overdueText(date) : dueText(date)}
             </span>
           ) : null}

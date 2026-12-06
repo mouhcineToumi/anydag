@@ -1398,7 +1398,8 @@ decisions T4.0 and T5.3 of the design refresh).
 - **No project wears a colour** (T7.2). A project is told by its name; its state by a mark's shape and
   a word (`ProjectStateMark`); how far along it is by words, *3 of 8 done*, beside a bar told by its
   length (`dag-project-bar`, `slate` on paper). A target date or a milestone's date that has passed
-  says *Overdue* and is heavy.
+  says *Overdue* and is heavy and `dangerText`, as a task list says it: the same `dag-task-due`
+  with `data-overdue`, not a rule of Projects' own (#859).
 - **Projects** (`dag-projects`, `src/ui/Projects.tsx`) is the last of the places inside *Tasks* in
   the sidebar (*The sidebar's four kinds*). Its rows are the list row: the state's mark, the name,
   then the state, the target date and the progress, each at a width of its own so they start together.

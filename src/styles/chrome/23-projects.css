@@ -103,8 +103,7 @@
   color: var(--dag-color-slate);
   white-space: nowrap;
 }
-/* A milestone whose day has passed with work left needs the person: heavy, and it says *Overdue*. */
-.dag-projectpage__date[data-late] { font-weight: var(--dag-ui-weight-strong); color: var(--dag-color-ink); }
+/* A milestone whose day has passed with work left says *Overdue*: heavy and `dangerText`, from `.dag-task-due[data-overdue]`. */
 .dag-projectpage__holds { margin-left: auto; font-variant-numeric: tabular-nums; }
 /* A folded milestone is put away: its name quiet, and how many it holds. */
 .dag-projectpage__twisty[aria-expanded="false"] .dag-projectpage__name {
@@ -170,7 +169,7 @@
 /* Each fact has a width of its own, so the dates and the bars start together down the list. */
 .dag-projects__state { width: 80px; color: var(--dag-color-slate); }
 .dag-projects__target { width: 144px; color: var(--dag-color-slate); }
-.dag-projects__target[data-late] { font-weight: var(--dag-ui-weight-strong); color: var(--dag-color-ink); }
+/* A target that has passed says *Overdue*: heavy and `dangerText`, from `.dag-task-due[data-overdue]`. */
 .dag-projects__progress { display: inline-flex; align-items: center; gap: 8px; font-size: var(--chrome-text-sm); color: var(--dag-color-slate); }
 .dag-projects__words { width: 96px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @container dag-projects (max-width: 719px) {

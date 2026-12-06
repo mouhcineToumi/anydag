@@ -310,6 +310,66 @@ test("Projects lists each project with its state, target and progress, from the 
   await expect(rows(page)).toHaveAttribute("data-dag-projectpage", project);
 });
 
+/* #859: a target date or a milestone's date that has passed says *Overdue* the way a task list does:
+   heavy and `dangerText`, in every theme. A date still ahead stays quiet. */
+const tokenColour = (page: Page, variable: string) =>
+  page.evaluate((v) => {
+    const probe = document.createElement("span");
+    probe.style.color = `var(${v})`;
+    document.body.append(probe);
+    const value = getComputedStyle(probe).color;
+    probe.remove();
+    return value;
+  }, variable);
+
+for (const theme of ["paper", "paper-dark", "neutral", "neutral-dark"]) {
+  test(`an overdue target on Projects and an overdue milestone are heavy and dangerText · ${theme}`, async ({ page }) => {
+    const late = write("late", `Late ${called}`, ["kind: project", "state: active", "target: 2020-01-02"]);
+    const ahead = write("ahead", `Ahead ${called}`, ["kind: project", "state: active", "target: 2099-01-02"]);
+    write("launch", called, [
+      "kind: project",
+      "state: active",
+      "target: 2099-01-02",
+      "milestones:",
+      "  - Past, 2020-01-05",
+      "  - Future, 2099-01-05",
+    ]);
+    member("one", "Past work", "todo", "Past");
+    member("two", "Future work", "todo", "Future");
+
+    const danger = await (async () => {
+      await page.goto(`/?theme=${theme}&tasks=projects`);
+      await expect(page.locator(`[data-dag-project-row="${late}"]`)).toBeVisible({ timeout: 10_000 });
+      return tokenColour(page, "--dag-color-dangerText");
+    })();
+    const weight = (el: import("@playwright/test").Locator) => el.evaluate((e) => Number(getComputedStyle(e).fontWeight));
+    const colour = (el: import("@playwright/test").Locator) => el.evaluate((e) => getComputedStyle(e).color);
+
+    const target = page.locator(`[data-dag-project-row="${late}"] [data-dag-project-target]`);
+    await expect(target).toContainText("Overdue");
+    await expect(target).toHaveAttribute("data-overdue", "");
+    expect(await weight(target)).toBeGreaterThanOrEqual(600);
+    expect(await colour(target)).toBe(danger);
+    const quiet = page.locator(`[data-dag-project-row="${ahead}"] [data-dag-project-target]`);
+    await expect(quiet).not.toContainText("Overdue");
+    await expect(quiet).not.toHaveAttribute("data-overdue", "");
+    expect(await weight(quiet)).toBeLessThan(600);
+    expect(await colour(quiet)).toBe(await tokenColour(page, "--dag-color-slate"));
+
+    await page.goto(`/?theme=${theme}&note=${folder}/launch`);
+    await ready(page);
+    const past = group(page, "Past").locator("[data-dag-milestone-date]");
+    await expect(past).toContainText("Overdue");
+    await expect(past).toHaveAttribute("data-overdue", "");
+    expect(await weight(past)).toBeGreaterThanOrEqual(600);
+    expect(await colour(past)).toBe(danger);
+    const future = group(page, "Future").locator("[data-dag-milestone-date]");
+    await expect(future).not.toContainText("Overdue");
+    expect(await weight(future)).toBeLessThan(600);
+    expect(await colour(future)).toBe(await tokenColour(page, "--dag-color-slate"));
+  });
+}
+
 test("New project makes a project's note with the state and target asked, and opens its page", async ({ page }, info) => {
   const title = `New ${info.testId}`;
   const at = path.join(BOARDS, "Tasks", `${title}.md`);
