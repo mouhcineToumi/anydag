@@ -338,7 +338,8 @@ test("a refused create keeps the title, and the lock's pill is what says why", a
   await expect.poll(() => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "")).toMatch(/\nstate: inbox\n/);
   await expect(box).toHaveValue("");
 
-  /* A server refusal says the server's reason, and the title stays to be changed and retried. */
+  /* A server refusal is the capture's toast (#850): *Not made: <title>. <why>* with *Try again*, and
+     the title stays in the row to be changed and retried. */
   await page.route(/\/__board\/create(?:\?|$)/, (route) =>
     route.fulfill({
       status: 400,
@@ -349,11 +350,21 @@ test("a refused create keeps the title, and the lock's pill is what says why", a
   expected.push(/status of 400/);
   await box.fill("A refused title");
   await box.press("Enter");
-  const problem = page.locator('[data-dag-task-add-problem="inbox"]');
-  await expect(problem).toContainText("The vault is read only.");
+  const problem = page.locator("[data-dag-caught-refused]");
+  await expect(problem).toHaveAttribute("role", "alert");
+  await expect(problem).toContainText("Not made: A refused title. The vault is read only.");
+  await expect(problem.locator("[data-dag-caught-retry]")).toBeVisible();
+  await expect(page.locator("[data-dag-task-add-problem]")).toHaveCount(0);
   await expect(box).toHaveValue("A refused title");
+  /* Try again makes it once the server will. */
   await page.unroute(/\/__board\/create(?:\?|$)/);
-  expect(fs.existsSync(path.join(BOARDS, "Tasks", "A refused title.md"))).toBe(false);
+  const refused = path.join(BOARDS, "Tasks", "A refused title.md");
+  expect(fs.existsSync(refused)).toBe(false);
+  await problem.locator("[data-dag-caught-retry]").click();
+  await expect(problem).toHaveCount(0);
+  await expect.poll(() => fs.existsSync(refused)).toBe(true);
+  made.push(refused);
+  await expect(box).toHaveValue("");
 });
 
 test("a task's own page sets its state and its date through the note's save, gives it its number, logs the change, and Turn into a note makes it a note", async ({

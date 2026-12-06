@@ -433,8 +433,6 @@ const KNOWN: Record<string, string> = {
   "J-TABLES · table · server gone": "#849: a table or quiz says a failed save in a line of its own",
   "J-QUIZZES · quiz · stale": "#849: a table or quiz says a failed save in a line of its own",
   "J-QUIZZES · quiz · server gone": "#849: a table or quiz says a failed save in a line of its own",
-  "J-TASKS · task card · refused": "#850: the New task row says its problem in a line of its own",
-  "J-TASKS · task card · server gone": "#850: the New task row says its problem in a line of its own",
   "J-TASKS · task card · first read": "#851: a failed first read of the listing, the calendar or the settings is never said",
   "J-EVENTS · event card · first read": "#851: a failed first read of the listing, the calendar or the settings is never said",
   "J-SETTINGS · Settings · first read": "#851: a failed first read of the listing, the calendar or the settings is never said",

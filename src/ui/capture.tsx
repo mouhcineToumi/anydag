@@ -11,6 +11,7 @@ import { isLocked, refuseLocked } from "@/settings/lock";
 import { Button } from "@/ui/controls";
 
 import { calendarHand, makeEvent } from "./eventMake";
+import { NotMadeToast } from "./NotMade";
 import { Toast, ToastName, ToastWords } from "./Toast";
 import { freeName } from "./tree";
 
@@ -100,31 +101,17 @@ export function useCapture(on: {
   const notices = said.map((s) => {
     if ("error" in s)
       return (
-        <Toast
+        <NotMadeToast
           key={s.n}
           icon={MARKS[s.kind]}
-          tone="danger"
-          role="alert"
-          data-dag-caught-refused=""
-          title={`Not made: ${s.title}. ${s.error}`}
+          title={s.title}
+          why={s.error}
           onDismiss={() => drop(s.n)}
-          actions={
-            <Button
-              size="sm"
-              data-dag-caught-retry=""
-              onClick={() => {
-                drop(s.n);
-                s.retry();
-              }}
-            >
-              Try again
-            </Button>
-          }
-        >
-          <ToastWords>Not made: </ToastWords>
-          <ToastName text={s.title} />
-          <ToastWords>{`. ${s.error}`}</ToastWords>
-        </Toast>
+          onRetry={() => {
+            drop(s.n);
+            s.retry();
+          }}
+        />
       );
     return (
       <Toast

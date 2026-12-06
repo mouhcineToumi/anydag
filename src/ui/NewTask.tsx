@@ -1,4 +1,4 @@
-import { CalendarDays, Folder, Plus, X } from "lucide-react";
+import { CalendarDays, Folder, Plus, SquareCheckBig, X } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 
 import { createNote, type Made } from "@/board/useBoard";
@@ -19,6 +19,7 @@ import { LOCK_HINT, refuseLocked } from "@/settings/lock";
 
 import { Button, IconButton } from "./controls";
 import { Dialog } from "./Dialog";
+import { NotMadeToast } from "./NotMade";
 import { ProjectGlyph } from "./ProjectBar";
 import { dueRows, priorityRows, projectRows, showDatePicker, statusRows, type ProjectChoice } from "./taskMenus";
 import { dueText, PriorityMark, TaskGlyph } from "./TaskGlyph";
@@ -230,7 +231,8 @@ function TaskPills({
  * The New task row: the first line of the list. `N` puts the caret in it; Enter adds the task and
  * keeps the row open for the next, with the pills as they were; shift+Enter adds it and opens its
  * page; Tab walks to the pills; Escape clears the title and leaves. A create that did not land keeps
- * the title and says why — the server's words, or the top bar's *Read only* pill shaking.
+ * the title and says so as the quick capture does (#850): the toast *Not made: <title>. <why>* with
+ * *Try again* (`NotMade.tsx`) — or, while read only, the top bar's *Read only* pill shaking.
  */
 export function NewTaskRow({
   draft,
@@ -253,7 +255,8 @@ export function NewTaskRow({
   /** Every task typed here is one project's, which no pill changes. */
   fixedProject?: boolean;
 }) {
-  const [problem, setProblem] = useState<string | null>(null);
+  /** The create that did not land: what was typed, and why. The title itself stays in the row. */
+  const [problem, setProblem] = useState<{ title: string; why: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const status = draft.state;
   /* The box is disabled while a create is in flight, which takes the caret out of it: it goes back
@@ -278,7 +281,7 @@ export function NewTaskRow({
     const made = await makeTask(draft, projects);
     refocus.current = true;
     setBusy(false);
-    if ("error" in made) return setProblem(made.error);
+    if ("error" in made) return setProblem({ title: draft.title.trim(), why: made.error });
     onDraft({ ...draft, title: "" });
     onMade(made.name, open);
   };
@@ -342,9 +345,13 @@ export function NewTaskRow({
         </span>
       </p>
       {problem ? (
-        <p className="dag-tasks__add-problem" role="alert" data-dag-task-add-problem={status}>
-          {problem}
-        </p>
+        <NotMadeToast
+          icon={SquareCheckBig}
+          title={problem.title}
+          why={problem.why}
+          onDismiss={() => setProblem(null)}
+          onRetry={() => void make(false)}
+        />
       ) : null}
     </div>
   );
