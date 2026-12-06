@@ -401,5 +401,15 @@ html[data-dag-sidepanel-sizing] .dag-sidepanel__grip::after { background: var(--
   .dag-button--md { gap: 8px; height: var(--dag-ui-control-touch); padding: 0 16px; }
   .dag-icon--md { width: var(--dag-ui-control-touch); height: var(--dag-ui-control-touch); }
 }
+/* The one `sm` that is nobody's choice (#857): the page header's main action — *New*, *New row*,
+   *Practice*, *New chat* — is the control pressed most, so it is a finger's under 720px whatever
+   size the page drew it in. It is the part that grows, not each page: a new page's action has the
+   size without remembering it. Its key (`C`) is not drawn where there is no keyboard. */
+@media (max-width: 719px) {
+  .dag-toolbar__action .dag-button { gap: 8px; height: var(--dag-ui-control-touch); padding: 0 16px; font-size: var(--chrome-text-md); }
+}
+@media (max-width: 719px), (hover: none) {
+  .dag-toolbar__action .dag-tasks-kbd { display: none; }
+}
 .dag-icon--on { background: var(--dag-color-paper200); color: var(--dag-color-ink); }
 

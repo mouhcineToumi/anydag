@@ -359,6 +359,10 @@
   cursor: pointer;
 }
 .dag-grid__add:hover { color: var(--dag-color-ink); background: var(--dag-color-paper100); }
+/* A table with no column: the one control on the page, so a finger's under 720px (#857). */
+@media (max-width: 719px) {
+  .dag-grid__add { min-height: var(--dag-ui-control-touch); padding: 0 12px; }
+}
 .dag-grid__empty { margin: 0 0 8px; font-size: var(--chrome-text-md); color: var(--dag-color-slate); }
 .dag-grid .dag-grid__more { padding: 6px 8px; font-size: var(--chrome-text-sm); color: var(--dag-color-slate); background: var(--dag-color-paper); border: none; }
 

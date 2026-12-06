@@ -1030,7 +1030,7 @@ button.dag-tasks__pri:focus-visible { box-shadow: var(--focus-ring); }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 24px;
+  height: var(--dag-ui-control-sm);
   padding: 0 8px;
   font: inherit;
   font-size: var(--chrome-text-sm);
@@ -1044,6 +1044,14 @@ button.dag-tasks__pri:focus-visible { box-shadow: var(--focus-ring); }
 .dag-tasks-pill[data-set] { color: var(--dag-color-ink); background: var(--dag-color-card); border-style: solid; }
 .dag-tasks-pill:hover { background: var(--dag-color-paper100); }
 .dag-tasks-pill:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+/* The capture row's controls are the ones pressed most (#857): a finger's under 720px, and the
+   row's `N` is not drawn where there is no keyboard. */
+@media (max-width: 719px) {
+  .dag-tasks-pill { height: var(--dag-ui-control-touch); padding: 0 12px; font-size: var(--chrome-text-md); }
+}
+@media (max-width: 719px), (hover: none) {
+  .dag-tasks-new__key { display: none; }
+}
 /* The browser's date picker, opened by *Pick a date…*: there, under the pills, and not seen. */
 .dag-tasks-pills__date { position: absolute; right: 0; bottom: 0; width: 0; height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 

@@ -399,7 +399,8 @@
   .dag-search__row .dag-listrow__facts { order: 1; flex-basis: 100%; padding-inline-start: 22px; }
   .dag-search__count { padding-inline: var(--dag-ui-space-2); }
   .dag-find__go,
-  .dag-search__go { min-height: var(--dag-ui-control-touch); }
+  .dag-search__go,
+  .dag-search__kind { min-height: var(--dag-ui-control-touch); }
 }
 
 /*

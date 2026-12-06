@@ -719,6 +719,15 @@ finds controls by those attributes.
   finger-sized on a phone.
 - `sm` is a choice and stays small: use it inside a row or a dense bar. A row's own tools are
   `IconButton size="sm"` (`.dag-sidebar__tool`).
+- **Two things are `sm` on a desktop and a finger's on a phone, by their place and not by the
+  page** (#857): the page header's main action (`dag-toolbar__action`: *New*, *New row*,
+  *Practice*, *New chat*) and the capture row's pills (`dag-tasks-pill`: *Status*, *Priority*,
+  *Project*, *Due date*). Under 720px each is `touch` (44px) whatever size its page drew it in, so a
+  new page's action has the size without remembering it. Search's kind switches
+  (`dag-search__kind`) and a table with no column's *Add a column* (`dag-grid__add`) follow. A
+  keycap on one of them (*C* on New, *N* on the capture row) is not drawn under 720px or where
+  there is no hover (`(hover: none)`): a phone has no keyboard to tell. `e2e/phone-controls.spec.ts`
+  measures each at 390 and 1440px.
 - `touch` is for a control that is always under a finger.
 
 ### `Button`
