@@ -112,6 +112,25 @@ describe("rebaseOps", () => {
     const ops: PatchOp[] = [{ id: "infra", body: renameId(BODY, "api", "gateway") }];
     expect(rebaseOps(ops, board(BODY), "---\ntitle: Body race\n---\n")).toEqual({ ok: false, ids: ["infra"] });
   });
+
+  /* *Keep mine* (#846): the person looked at both and chose what was typed over the other writer's. */
+  describe("when the edit is to win where it meets the other writer's", () => {
+    const mine: PatchOp[] = [{ id: "infra", body: replaceLine(BODY, 1, setTitle(lineOf(BODY, 1), "Mine", "arch")) }];
+    /* The other writer retitled the same line *and* added a card: only the first is what collided. */
+    const theirTitle = replaceLine(THEIRS, 1, setTitle(lineOf(THEIRS, 1), "Theirs", "arch"));
+
+    it("writes the person's line over theirs and keeps the card the other writer added", () => {
+      const rebased = rebaseOps(mine, board(BODY), board(theirTitle), true);
+      expect(rebased.ok).toBe(true);
+      if (!rebased.ok) return;
+      const done = applyPatch(board(theirTitle), rebased.ops);
+      expect(done.ok && bodyOf(done.text)).toBe(replaceLine(THEIRS, 1, setTitle(lineOf(THEIRS, 1), "Mine", "arch")));
+    });
+
+    it("still refuses an item the other writer removed", () => {
+      expect(rebaseOps(mine, board(BODY), "---\ntitle: Body race\n---\n", true)).toEqual({ ok: false, ids: ["infra"] });
+    });
+  });
 });
 
 describe("mergeBody", () => {
@@ -132,6 +151,12 @@ describe("mergeBody", () => {
     expect(mergeBody("a\nb", "a\nx\nb", "a\ny\nb")).toBeNull();
     /* An insertion strictly inside a range the other side replaced. */
     expect(mergeBody("a\nb\nc\nd", "a\nB\nd", "a\nb\nx\nc\nd")).toBeNull();
+  });
+
+  it("takes the edit's side where the two overlap when asked to, and the other writer's elsewhere (#846)", () => {
+    expect(mergeBody("a\nb\nc", "a\nB\nc", "a\nb2\nc", true)).toBe("a\nB\nc");
+    expect(mergeBody("a\nb\nc", "a\nB\nc", "a\nb2\nc\nd", true)).toBe("a\nB\nc\nd");
+    expect(mergeBody("a\nb", "a\nx\nb", "a\ny\nb", true)).toBe("a\nx\nb");
   });
 
   it("deletes line by line, so a line put between two deleted ones stays, and one deleted twice goes once", () => {

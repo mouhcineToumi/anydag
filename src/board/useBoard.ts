@@ -11,6 +11,7 @@ import { parseBoard } from "./parseBoard";
 import { openDoc } from "./prefetch";
 import { FILE_LIST, readPref, writeLocal } from "../settings/prefs";
 import { rebaseOps } from "./rebase";
+import { sayProblem, type UploadProblem } from "../files/problem";
 import type { Board } from "./types";
 import { eventText, type EventChange, type NoteEvent } from "../note/event";
 import type { SeriesChange } from "../note/repeat";
@@ -36,14 +37,15 @@ import { blankTable } from "../table/write";
  * replaced it.
  */
 
-/** What the page says when a write never reached the server — the sentence `UploadNotice` draws. */
+/** What the page says when a write never reached the server — the sentence `UploadNotice` draws, with *Try again*. */
 const UNREACHABLE = "The AnyDag server did not answer, so that change was not saved.";
 
 /**
  * What the page says when an edit met another writer's change to the same lines and was not written:
- * their text is the file, and the person's edit is gone from the screen with it.
+ * their text is the file, and the notice offers *Keep mine* and *Copy my text*. The editor the text
+ * was typed in is left as it is until the person chooses (#846).
  */
-const COLLIDED = "The board changed in the same place while you were editing, so that change was not saved.";
+const COLLIDED = "The board changed in the same place, so that change was not saved.";
 
 /** A version of the file: the text and the sha1 the server knows it by. */
 interface Version {
@@ -55,6 +57,50 @@ interface Version {
 interface Write {
   before: Version;
   after: Version;
+}
+
+/** What `send` hands a notice's buttons: send the edit again from the version it was made on, or over theirs. */
+interface Redoing {
+  again(from: Version | null): void;
+  keep(from: Version | null): void;
+}
+
+/** What turns a payload written against one text into one for another; `mine` wins where the two overlap. */
+type Rebase = (from: string, onto: string, mine?: boolean) => object | null;
+
+/*
+ * What the person can do about a write that did not land (#846). Only a patch has any: `redo` is
+ * given to nothing else, and the other writes keep the bare sentence.
+ */
+const unreachableNotice = (redo: Redoing | undefined, sent: Version | null): UploadProblem =>
+  redo ? { line: UNREACHABLE, again: () => redo.again(sent) } : UNREACHABLE;
+const collidedNotice = (redo: Redoing | undefined, sent: Version | null, payload: object): UploadProblem =>
+  redo ? { line: COLLIDED, keep: () => redo.keep(sent), copy: typedIn(payload) || undefined } : COLLIDED;
+
+/**
+ * What a caller does with a write that was put through a notice's button rather than its own call
+ * (#846): it lands as a version the caller records (an undo entry), and it is not made at all while
+ * the app is locked.
+ */
+export interface Redo {
+  landed(w: Write): void;
+  allowed(): boolean;
+}
+
+/**
+ * What a person typed, as text, from the write that carried it: the bodies an edit sets, else the
+ * string attributes — the title typed in the panel. For *Copy my text*.
+ */
+function typedIn(payload: object): string {
+  const ops = (payload as { ops?: unknown }).ops;
+  if (!Array.isArray(ops)) return "";
+  const bodies: string[] = [];
+  const values: string[] = [];
+  for (const op of ops as { body?: unknown; attrs?: Record<string, unknown> }[]) {
+    if (typeof op.body === "string") bodies.push(op.body);
+    for (const v of Object.values(op.attrs ?? {})) if (typeof v === "string") values.push(v);
+  }
+  return (bodies.length ? bodies : values).join("\n\n");
 }
 
 /**
@@ -85,7 +131,7 @@ export interface BoardHandle {
   /** Ask for the board again — the unreachable state's *Try again*. */
   reload(): void;
   /** Change items. Resolves to what was written, or `null` when the edit could not be applied. */
-  patch(ops: PatchOp[]): Promise<Write | null>;
+  patch(ops: PatchOp[], redo?: Redo): Promise<Write | null>;
   /** Replace the whole file — the undo path. Same contract as `patch`. */
   put(text: string): Promise<Write | null>;
   /** The version this client currently holds, or `null` before the first load. */
@@ -299,9 +345,25 @@ export function useBoard(name: string | null): BoardHandle {
    * read as a write that merely did not land, and the edit was taken back with nothing said. The
    * page's `fetch` has already marked it lost (`src/auth/lost.ts`), which puts up the toast that says
    * how to get back; this says what happened to the change.
+   *
+   * **A write that does not land is told with a way on, and the editor it came from is left alone
+   * (#846).** A patch's notice carries *Try again* (server gone) or *Keep mine* and *Copy my text*
+   * (collided), through `redo`; the edit is sent again from the version it was typed over, so a body
+   * is still rebased and never overwrites the other writer's line. Nothing here closes a card or
+   * resets a field: the text stays where it was typed until the person chooses.
    */
   const send = useCallback(
-    async (route: string, payload: object, rebase?: (from: string, onto: string) => object | null): Promise<Write | null> => {
+    async (
+      route: string,
+      payload: object,
+      rebase: Rebase | undefined,
+      redo: Redoing | undefined,
+      /* The version the edit was made against: what this client holds now, or — for *Try again* —
+         the one it held when the edit first went, so a body is rebased from the text it was typed
+         over and not overwritten onto whatever the file became in between (#393). */
+      sent: Version | null,
+      mine?: boolean,
+    ): Promise<Write | null> => {
       if (!name) return null;
       const post = async (against: Version | null, what: object): Promise<Response | null> => {
         let response: Response;
@@ -312,11 +374,11 @@ export function useBoard(name: string | null): BoardHandle {
             body: JSON.stringify({ base: against?.base, ...what }),
           });
         } catch {
-          document.dispatchEvent(new CustomEvent("dag:upload-problem", { detail: UNREACHABLE }));
+          sayProblem(unreachableNotice(redo, sent));
           return null;
         }
         if (response.status === 401) {
-          document.dispatchEvent(new CustomEvent("dag:upload-problem", { detail: REFUSED }));
+          sayProblem(REFUSED);
           return null;
         }
         return response;
@@ -327,7 +389,6 @@ export function useBoard(name: string | null): BoardHandle {
         if (stale.text !== undefined) adopt(name, { text: stale.text, base: stale.base ?? "" });
       };
 
-      const sent = held.current;
       let before = sent;
       let r = await post(before, payload);
       if (!r) return null;
@@ -337,16 +398,16 @@ export function useBoard(name: string | null): BoardHandle {
         /* The retry is against what the server said, and that is what the edit is recorded
            against — an undo must put *that* back, not the version this client held before. */
         before = held.current;
-        const again = sent && before ? rebase(sent.text, before.text) : payload;
+        const again = sent && before ? rebase(sent.text, before.text, mine) : payload;
         if (!again) {
-          document.dispatchEvent(new CustomEvent("dag:upload-problem", { detail: COLLIDED }));
+          sayProblem(collidedNotice(redo, sent, payload));
           return null;
         }
         r = await post(before, again);
         if (!r) return null;
         if (r.status === 409) {
           await refused(r);
-          document.dispatchEvent(new CustomEvent("dag:upload-problem", { detail: COLLIDED }));
+          sayProblem(collidedNotice(redo, sent, payload));
           return null;
         }
       }
@@ -389,20 +450,47 @@ export function useBoard(name: string | null): BoardHandle {
    * while an answer is out builds on it (`ahead`) rather than on the version the page last adopted.
    */
   const queue = useRef<Promise<unknown>>(Promise.resolve());
-  const write = useCallback(
+  const write: (
+    route: string,
+    payload: object,
+    rebase: Rebase | undefined,
+    step: (text: string) => string | null,
+    redo?: Redo,
+    again?: { from: Version | null; mine: boolean },
+  ) => Promise<Write | null> = useCallback(
     (
       route: string,
       payload: object,
-      rebase: ((from: string, onto: string) => object | null) | undefined,
+      rebase: Rebase | undefined,
       step: (text: string) => string | null,
+      redo?: Redo,
+      /** Set when this is a notice's button, not the caller's own write: the version the edit was made on, and whether it is to win where it meets theirs. */
+      again?: { from: Version | null; mine: boolean },
     ): Promise<Write | null> => {
       pending.current = [...pending.current, step];
       const settle = () => {
         pending.current = pending.current.filter((s) => s !== step);
       };
+      /* A notice's buttons (#846). *Try again* is the same edit, rebased from the version it was made
+         on if the file has moved; *Keep mine* is the same, with the edit winning where it met theirs —
+         the person looked at both and chose, and what the other writer did elsewhere stays. Either goes through the queue like any write, through the
+         caller's own `allowed` and `landed`, so a locked app writes nothing and an undo has its entry —
+         and on the board it was made on, not another the page has moved to since. */
+      const redoing: Redoing | undefined = redo
+        ? {
+            again: (from) => {
+              if (named.current === name && redo.allowed()) void write(route, payload, rebase, step, redo, { from, mine: false });
+            },
+            keep: (from) => {
+              if (named.current === name && redo.allowed()) void write(route, payload, rebase, step, redo, { from, mine: true });
+            },
+          }
+        : undefined;
       const run = queue.current.then(async () => {
         try {
-          return await send(route, payload, rebase);
+          const w = await send(route, payload, rebase, redoing, again ? again.from : held.current, again?.mine);
+          if (w && again !== undefined) redo?.landed(w);
+          return w;
         } finally {
           /* A write that threw was not written either; the queue must not go on calling its text
              the page's. */
@@ -416,7 +504,7 @@ export function useBoard(name: string | null): BoardHandle {
   );
 
   const patch = useCallback(
-    (ops: PatchOp[]): Promise<Write | null> => {
+    (ops: PatchOp[], redo?: Redo): Promise<Write | null> => {
       if (ops.length === 0) return Promise.resolve(null);
       /* What the write will actually send: the ops as written, then the rebased ones after a 409 —
          so `ahead` describes the file the queue will leave, not the one the page first asked for. */
@@ -424,8 +512,8 @@ export function useBoard(name: string | null): BoardHandle {
       return write(
         "patch",
         { ops },
-        (from, onto) => {
-          const rebased = rebaseOps(ops, from, onto);
+        (from, onto, mine) => {
+          const rebased = rebaseOps(ops, from, onto, mine);
           if (!rebased.ok) return null;
           live = rebased.ops;
           return { ops: rebased.ops };
@@ -434,6 +522,7 @@ export function useBoard(name: string | null): BoardHandle {
           const next = applyPatch(text, live);
           return next.ok ? next.text : null;
         },
+        redo,
       );
     },
     [write],

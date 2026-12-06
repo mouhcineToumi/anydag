@@ -586,7 +586,9 @@
   `setOverrides(new Map())`: the item stayed drawn where it was dropped while the file said
   otherwise. Only the `fetch` is guarded, so a bug in `adopt` is not worded as a dead server; the
   write resolves `null` and `dag:upload-problem` tells the person. Unlike a note's save, a board
-  write is not retried: the file is the document and the person can see what it says.
+  write is not retried by itself: the file is the document and the person can see what it says —
+  but the notice has a *Try again* (#846), which sends the edit again from the version it was typed
+  over (`send`'s `origin`), never from the one the page holds now.
   `e2e/offline-write.spec.ts` fails `/__board/patch` with `page.route` and reads `pageerror`.
 - **A write retried after a 409 is the edit rebased, not the edit again.** `write` adopted the 409's
   text and re-posted the same ops, which is right for an `attrs` op and wrong for a body: the body

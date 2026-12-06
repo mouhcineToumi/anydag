@@ -36,8 +36,13 @@ interface Placed {
   h: number;
 }
 
-/** What still belongs to the editor although it is drawn outside the box: its floating menus. */
-const OURS = ".dag-card-text, .bn-container, .bn-ui-container, [data-floating-ui-portal], .mantine-Popover-dropdown";
+/**
+ * What still belongs to the editor although it is drawn outside the box: its floating menus, and the
+ * notice of a write that did not land (#846) — its *Try again*, *Keep mine* and *Copy my text* are
+ * answers about what is being typed here, and pressing one must not close the card on the file's text.
+ */
+const OURS =
+  ".dag-card-text, .bn-container, .bn-ui-container, [data-floating-ui-portal], .mantine-Popover-dropdown, [data-dag-upload-problem]";
 
 export function CardText({
   item,

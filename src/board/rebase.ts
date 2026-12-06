@@ -21,6 +21,10 @@ import { isItemType } from "./types";
  * that would not merge. The caller sends nothing then and says so: the other writer's text is
  * already the file, and overwriting it is the one thing this exists to stop.
  *
+ * **Unless the person says their own is the one to keep** (#846, *Keep mine*): `mine` takes the edit's
+ * side wherever the two overlap, and still keeps what the other writer did elsewhere in the item —
+ * an agent's new line is not part of what collided, and is not thrown away with it.
+ *
  * No browser, no React, no `@/` aliases: the server bundles `src/board/`.
  */
 
@@ -33,8 +37,8 @@ const MAX_LINES = 3000;
 const bodyOf = (op: PatchOp): { id: string; body: string } | null =>
   "body" in op && typeof op.body === "string" ? { id: op.id, body: op.body } : null;
 
-/** `ops`, written against `from`, made into what to send against `onto`. */
-export function rebaseOps(ops: PatchOp[], from: string, onto: string): Rebased {
+/** `ops`, written against `from`, made into what to send against `onto`; `mine` wins where the two overlap. */
+export function rebaseOps(ops: PatchOp[], from: string, onto: string, mine = false): Rebased {
   if (from === onto || !ops.some(bodyOf)) return { ok: true, ops };
   const bodies = (text: string) => new Map(locateItems(text, isItemType).items.map((it) => [it.id, it.body]));
   const was = bodies(from);
@@ -49,7 +53,7 @@ export function rebaseOps(ops: PatchOp[], from: string, onto: string): Rebased {
        place too — writing it back would bring back what they deleted. */
     if (base === undefined) return op;
     const theirs = now.get(set.id);
-    const merged = theirs === undefined ? null : mergeBody(base, set.body, theirs);
+    const merged = theirs === undefined ? null : mergeBody(base, set.body, theirs, mine);
     if (merged === null) {
       refused.push(set.id);
       return op;
@@ -99,9 +103,10 @@ const same = (x: Edit, y: Edit): boolean =>
  * range, or two different insertions at the same place. Two sides making the same edit is one edit,
  * so a line both deleted is deleted once.
  *
- * `null` is a real conflict.
+ * `null` is a real conflict — unless `keepMine`, which keeps `ours` where the two overlap and the other
+ * writer's edits everywhere else.
  */
-export function mergeBody(base: string, ours: string, theirs: string): string | null {
+export function mergeBody(base: string, ours: string, theirs: string, keepMine = false): string | null {
   if (ours === theirs || theirs === base) return ours;
   if (ours === base) return theirs;
   const a = base.split("\n");
@@ -110,12 +115,13 @@ export function mergeBody(base: string, ours: string, theirs: string): string | 
   if (Math.max(a.length, o.length, t.length) > MAX_LINES) return null;
 
   const mine = editsOf(a, o);
-  const other = editsOf(a, t).filter((e) => !mine.some((m) => same(m, e)));
-  for (const m of mine)
-    for (const e of other) {
-      const inserts = m.start === m.end && e.start === e.end;
-      if (inserts ? m.start === e.start : m.start < e.end && e.start < m.end) return null;
-    }
+  const overlap = (m: Edit, e: Edit): boolean => {
+    const inserts = m.start === m.end && e.start === e.end;
+    return inserts ? m.start === e.start : m.start < e.end && e.start < m.end;
+  };
+  let other = editsOf(a, t).filter((e) => !mine.some((m) => same(m, e)));
+  if (keepMine) other = other.filter((e) => !mine.some((m) => overlap(m, e)));
+  else if (mine.some((m) => other.some((e) => overlap(m, e)))) return null;
 
   /* By where they start; at one place, an insertion before the range that starts there. */
   const all = [...mine, ...other].sort((x, y) => x.start - y.start || x.end - x.start - (y.end - y.start));

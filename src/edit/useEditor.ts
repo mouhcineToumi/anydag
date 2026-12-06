@@ -26,7 +26,7 @@ import {
   type DiagramType,
   type ItemType,
 } from "@/board/types";
-import { assertNever, type BoardHandle, type FileKind } from "@/board/useBoard";
+import { assertNever, type BoardHandle, type FileKind, type Redo } from "@/board/useBoard";
 import { DRAG_SLOP, type Point, type Rect } from "@/canvas/geometry";
 import type { Tool, ViewportHandle } from "@/canvas/Viewport";
 
@@ -1054,13 +1054,18 @@ export function useEditor({
     async (ops: PatchOp[], key?: string): Promise<boolean> => {
       /* The lock's floor: whatever got this far without being refused stops here. */
       if (lockedRef.current) return refuseLocked();
-      const w = await handleRef.current.patch(ops);
+      /* A notice's *Try again* and *Keep mine* land later, outside this call (#846): the entry
+         they make is the same one, and neither writes while the app is locked. */
+      const landed: Redo["landed"] = (w) => {
+        history.push(w.before, w.after, key);
+        setTick((t) => t + 1);
+      };
+      const w = await handleRef.current.patch(ops, { landed, allowed: () => !lockedRef.current || refuseLocked() });
       if (!w) {
         setOverrides(new Map());
         return false;
       }
-      history.push(w.before, w.after, key);
-      setTick((t) => t + 1);
+      landed(w);
       return true;
     },
     [history],

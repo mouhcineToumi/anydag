@@ -119,7 +119,11 @@ Six things about that are load-bearing:
   take a lock between them, so refusing a stale write is the entire concurrency story. A write the
   server never receives is a refusal too: `useBoard`'s `write` resolves `null` when `fetch` rejects
   (so `commit` returns `false` and clears the painted overrides) and raises `dag:upload-problem`,
-  the notice a refused drop already uses. Board writes are not retried (`e2e/offline-write.spec.ts`).
+  the notice a refused drop already uses. Board writes are not retried by themselves
+  (`e2e/offline-write.spec.ts`); **the notice offers the retry** (#846): a patch's *Try again* sends
+  the same edit again, from the version it was made on, so a body is still rebased and never
+  overwrites the other writer's line, and the entry it makes in the history is the one `commit`
+  would have made (`Redo.landed`; `Redo.allowed` is the lock's floor).
 - **A 409 is retried once, with the patch rebased onto the text it carried** (`useBoard`'s `write`,
   `src/board/rebase.ts`). An `attrs` op, a remove, an insert and a move say what they do and are sent
   again as they were. A **body** is the whole span between the fences, rendered from the text the
@@ -131,7 +135,12 @@ Six things about that are load-bearing:
   to a line inserted merges, and a deletion is one edit a line, so a line put between two deleted
   ones stays. Two different changes to one line, an insertion inside a replaced range, or an item
   the other writer removed is a conflict: nothing is sent, their text stays, and the person is told
-  the change was not saved (`dag:upload-problem`) — as they are after a second 409. The write is
+  the change was not saved (`dag:upload-problem`) — as they are after a second 409. That notice
+  offers *Keep mine* (the same rebase with `mine`: the edit wins where the two overlap, and what the
+  other writer did elsewhere in the item stays — `rebaseOps(…, mine)`) and *Copy my text*, and **the
+  editor the text was typed in is left as it is** until the person chooses: `CardText` does not close
+  on a press in the notice (`OURS`), and the panel's field is not reset by a write that did not land
+  (#846, `e2e/board-not-saved.spec.ts`). The write is
   recorded against the 409's text, so undo puts the other writer's version back, never the one the
   page held before it (`test/board-rebase.test.ts`, `e2e/body-race.spec.ts`). **A page's writes to
   a board go one at a time**, each with the version the one before produced: typing writes every
