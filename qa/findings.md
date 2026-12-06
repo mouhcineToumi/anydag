@@ -251,3 +251,84 @@ and back) for every kind, with BOM and CRLF, to hold *what the store writes is L
 *opening writes nothing*. (4) Concurrency as a property: two random route calls at once against the
 in-process server, checking the same invariants (it found F-04 in minutes). (5) A refusal sweep: every
 route given each field's wrong type and out-of-range value (it found F-08; #425 and #556 are the same family).
+
+## Route properties (#837)
+
+Found by PR14, PR18 and PR19 over every write route in `docs/api/local.openapi.json`
+(`qa/server/stale.test.ts`, `refuse.test.ts`, `mcp.test.ts`) on `develop` at `70e8fb5e`. Numbered from
+F-40 because other branches were taking numbers from F-12 up at the same time. PR19 (MCP does what
+the page does) found F-48.
+
+| ID | Property | Finding | Class | Severity | Issue |
+|---|---|---|---|---|---|
+| F-40 | PR14 | Two writes to an event at once under one base both land | wrong state allowed | medium | #907 |
+| F-41 | PR14 | Two renames of a project at once leave its tasks naming a title it no longer has | data hidden | medium | #908 |
+| F-42 | PR14 | A copy made while its folder moves or goes answers 404, and is made | a failure reported for a success | low | #909 |
+| F-43 | PR18 | A body field of the wrong type is read as text and written with (`name: false` makes `false.md`) | input coerced instead of refused | medium | #910 |
+| F-44 | PR18 | A name left out of a body is a 404 for `` or `[object Object]`, not a 400 | input coerced instead of refused | low | #911 |
+| F-45 | PR18 | Five routes answer a 400 their OpenAPI row does not list | wrong contract | low | #912 |
+| F-46 | PR18 | A vault path too long for the disk is a 500 | swallowed failure | low | #913 |
+| F-47 | PR18 | A folder made where a file is, or a name through a file, is a 500 | swallowed failure | low | #914 |
+| F-48 | PR19 | A task set to a project no note has: the route writes it, `task_set` refuses it | wrong state allowed | low | #918 |
+
+### F-40 — Two writes to an event at once under one base both land
+
+- **Steps:** `Events/e.md`, a series; at once, `POST /__board/event {name, where: "Room 9", base}` and `{name, remind: "30m", base}`, one `base`.
+- **Expected:** 200 and 409, the 409 with the first's text. **Actual:** 200 and 200. The same with any other based write to the file at once.
+- **Where:** `server/routes/docs.ts`, `/__board/event`: `base` is checked once, then the write goes through `recompute`, which redoes it on the text there by then.
+- **Test:** `qa/server/stale.test.ts` › *F-40*; the PR14 run keeps the pair out (`eventRace`). **Issue:** #907.
+
+### F-41 — Two renames of a project at once leave its tasks out of it
+
+- **Steps:** `Projects/Launch.md` and a task with `project: Launch`; at once, two retitles of the project (or `project/rename`).
+- **Expected:** the task names the title the project ends with. **Actual:** the task names the first title; the project has the second.
+- **Where:** each rename rejoins the tasks from the title it read; the second finds none under `Launch`.
+- **Test:** `qa/server/stale.test.ts` › *F-41*; kept out of the PR14 run (`projectRace`). **Issue:** #908.
+
+### F-42 — A copy made while its folder moves says it failed, and is made
+
+- **Steps:** `Tasks/t.md`; at once, `rmdir Tasks` (recursive) or `mvdir Tasks → Done`, and `duplicate Tasks/t → Tasks/t-copy`.
+- **Expected:** 200, or a refusal and no copy. **Actual:** 404 "no note `Tasks/t-copy`"; the copy is in the trash, or at `Done/t-copy.md`.
+- **Where:** `/__board/duplicate` reads the copy back after writing it; the folder moved in between.
+- **Test:** `qa/server/stale.test.ts` › *F-42*; kept out of the PR14 run (`copyRace`). **Issue:** #909.
+
+### F-43 — A body field of the wrong type is read as text and written with
+
+- **Steps:** `create {name: false}` makes `false.md`; `rename {to: []}` renames to `Untitled`; `rename {name: ["Notes/a"]}` renames `Notes/a`; `mkdir {name: false}`. Other fields are dropped (`follow: 0`, `forget: []`, `x: []`, `kind: null`).
+- **Expected:** a 400 naming the field, nothing written. **Actual:** 200, and the file written as the coerced value says.
+- **Where:** `server/schema/fields.ts` declares these fields `kept`, so `bodyAs` does not check them; handlers read them with `str()`/`String()`.
+- **Test:** `qa/server/refuse.test.ts` › *F-43*; the PR18 run lets a wrong-typed field be taken, but never with a 5xx, and a refusal must write nothing. **Issue:** #910.
+
+### F-44 — A name left out of a body is a 404 for ``, not a 400
+
+- **Steps:** `delete {kind: "board"}` → 404 "no board ``"; `task/log {name: {}}` → 404 "no note `[object Object]`"; on about twenty routes.
+- **Expected:** a 400 naming the field. **Actual:** a 404 naming a document. Nothing written.
+- **Where:** as F-43.
+- **Test:** `qa/server/refuse.test.ts` › *F-44*; the PR18 run lets a left-out name be a 404 (`NAMING`). **Issue:** #911.
+
+### F-45 — Five routes answer a 400 their OpenAPI row does not list
+
+- **Steps:** a body of `{` (or `[]`, `null`, `42`) to `trash/restore`, `trash/delete`, `components/delete`, `calendars/read`, `calendars/remove`.
+- **Expected:** the 400 in each row. **Actual:** a 400 the document does not list; `answers.setup.ts` throws on it.
+- **Test:** `qa/server/refuse.test.ts` › *F-45*; the PR18 run puts the 400 back for these five (`UNLISTED_400`). **Issue:** #912.
+
+### F-46 — A vault path too long for the disk is a 500
+
+- **Steps:** `vaults/open {path: <300 characters>}`, or `vaults/create {parent: <300 characters>}`.
+- **Expected:** a 400 in words. **Actual:** 500 "Internal Server Error" (`ENAMETOOLONG`).
+- **Where:** `server/routes/vaults.ts` stats the path without catching it.
+- **Test:** `qa/server/refuse.test.ts` › *F-46*; kept out of the PR18 run (`tooLong`). **Issue:** #913.
+
+### F-47 — A folder made where a file is, or a name through a file, is a 500
+
+- **Steps:** `mkdir {name: "f.pdf"}` where `f.pdf` is a file; `mkdir`, `mvdir`, `create`, `rename` to `f.pdf/x`.
+- **Expected:** a 409 in words, as `mvdir {to: "f.pdf"}` already gives. **Actual:** 500 (`EEXIST`, `ENOTDIR`).
+- **Where:** `server/routes/folders.ts` and the store's writes do not catch either.
+- **Test:** `qa/server/refuse.test.ts` › *F-47*; kept out of the PR18 run (`throughAFile`). **Issue:** #914.
+
+### F-48 — A task set to a project no note has: the route writes it, `task_set` refuses it
+
+- **Steps:** rename `Projects/Launch` to `Liftoff`; then `POST /__board/task {name: "Tasks/u", project: "Launch"}`, and `task_set` with the same.
+- **Expected:** the two answer alike. **Actual:** the route writes `project: Launch`, a project no note has; the tool refuses "no project `Launch`". A page whose picker is stale writes it.
+- **Where:** `server/routes/docs.ts`, `/__board/task`, writes `project` as given; `server/mcp/tools.ts`, `projectLine`, resolves it first.
+- **Test:** `qa/server/mcp.test.ts` › *F-48*; the PR19 run keeps the sequence out (`projectGone`). **Issue:** #918.
