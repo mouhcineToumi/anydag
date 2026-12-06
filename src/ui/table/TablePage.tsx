@@ -23,6 +23,7 @@ import { refuseLocked, useLocked } from "@/settings/lock";
 import { Toolbar, type PageHeaderParts } from "@/ui/Toolbar";
 import type { MoreItem } from "@/ui/PageMore";
 import { useDocFile } from "@/ui/docFile";
+import { DocSaveToasts } from "@/ui/DocSaveToasts";
 import { leaf } from "@/ui/tree";
 import { TableFrame, keysOf, rowCount, tablePart } from "@/view/TableRead";
 
@@ -463,21 +464,11 @@ export function TablePage({
         <Backlinks id={id} />
         {id ? <ExportButton key={name} what="table" options={TABLE_EXPORTS} onExport={exportTable} /> : null}
       </Toolbar>
-      {file.state.status === "conflict" ? (
-        <div className="dag-tablepage__conflict" role="alert" data-dag-tablepage-conflict="">
-          <span>Somebody changed the same rows while you were editing.</span>
-          <button type="button" data-dag-tablepage-keep="" onClick={file.keepMine}>
-            Keep mine
-          </button>
-          <button type="button" data-dag-tablepage-theirs="" onClick={file.useTheirs}>
-            Use theirs
-          </button>
-        </div>
-      ) : null}
+      <DocSaveToasts kind="table" file={file} />
       {ready ? (
         <TableFacts
           count={current ? rowCount(shown, current.rows.length) : null}
-          said={problem ?? (file.state.status === "ready" && file.state.failed ? "Not saved yet. Trying again." : null)}
+          said={problem}
           problems={problems.length}
           onShow={showProblems}
         />

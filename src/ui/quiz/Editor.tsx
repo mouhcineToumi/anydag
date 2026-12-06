@@ -26,7 +26,6 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
-  type ReactNode,
 } from "react";
 
 import { preloadFieldEditor } from "@/blocks";
@@ -972,7 +971,6 @@ export function QuizEditor({
   onChange,
   target = null,
   onTargetShown,
-  children,
 }: {
   /** The quiz's name: where its pictures are stored and found. */
   name: string;
@@ -986,7 +984,6 @@ export function QuizEditor({
    */
   target?: string | null;
   onTargetShown?(): void;
-  children?: ReactNode;
 }) {
   const quiz = useMemo(() => parseQuiz(text), [text]);
   const shuffleNote = useId();
@@ -1215,7 +1212,6 @@ export function QuizEditor({
   return (
     <FieldHostContext.Provider value={host}>
       <div className="dag-quiz" data-dag-quiz-editor="" ref={root}>
-        {children}
         <RichField
           variant="block"
           label="Description"

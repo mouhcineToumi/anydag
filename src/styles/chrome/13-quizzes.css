@@ -88,9 +88,6 @@
 .dag-quiz > .dag-quiz__label,
 .dag-quiz > .dag-quiz__shuffle,
 .dag-quiz > .dag-quiz__problems { margin-inline: auto; }
-/* A save that did not land, said above the description, and nothing while there is nothing to say. */
-.dag-quiz__status { display: block; font-size: var(--chrome-text-sm); color: var(--dag-color-slate); text-align: end; }
-.dag-quiz__status:not(:empty) { margin-bottom: var(--dag-ui-space-3); }
 
 /*
  * A rich field: drawn as what it says until it is opened, then the block editor in the same box. The
@@ -532,27 +529,6 @@ button.dag-quiz__pin:disabled { opacity: 0.5; cursor: default; }
 .dag-quiz__stray-text > :first-child { margin-top: 0; }
 .dag-quiz__stray-text > :last-child { margin-bottom: 0; }
 .dag-quiz__stray-fixes { display: flex; flex-wrap: wrap; gap: 6px; }
-.dag-quiz__conflict {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  font-size: var(--chrome-text-md);
-  color: var(--dag-color-warningText);
-  background: var(--dag-color-warningSoft);
-}
-.dag-quiz__conflict > button {
-  min-height: 24px;
-  padding: 3px 10px;
-  font: inherit;
-  font-size: var(--chrome-text-sm);
-  color: var(--dag-color-ink);
-  background: var(--dag-color-card);
-  border: 1px solid var(--dag-color-outlineSoft);
-  border-radius: var(--dag-ui-radius-control);
-  cursor: pointer;
-}
 
 /* A run: one question at a time. */
 .dag-run {

@@ -72,7 +72,9 @@ Ten things are load-bearing:
   choice: "is" on a fresh line keeps the value field, and an unfinished line writes no byte.
 - **The file is kept by `useDocFile`, the quiz's controller** (`src/ui/docFile.ts`, which both pages
   share): a `put` 250 ms after a change against the sha1 last seen, a 409 merged line by line, *Keep
-  mine* or *Use theirs* when both touched one line, a retry on a backoff. **Undo is a version of the
+  mine* or *Use theirs* when both touched one line, a retry on a backoff. **Both are said as the note's
+  toasts, in the alert role** (`DocSaveToasts`, #849: `data-dag-doc-failed`, `data-dag-doc-conflict` with
+  `data-dag-doc-keep` and `data-dag-doc-theirs`) — no status line and no box of the page's own. **Undo is a version of the
   file** — `History` from `src/edit/`, holding texts rather than sha1s — and a stack whose top is not
   what the page holds, because another writer's change was adopted, is dropped rather than applied.
 - **A card reads the table's text once, however many show it.** `useTableText` in

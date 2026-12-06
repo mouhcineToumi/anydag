@@ -81,6 +81,7 @@ import {
 import { useTabKeys } from "@/ui/tabs/keys";
 import { flushTabs, noteFiles, reconcile, restoredTabs, saveTabs, tabFiles } from "@/ui/tabs/saved";
 import { TaskFileDrop } from "@/ui/TaskFileDrop";
+import { DocSaveToasts } from "@/ui/DocSaveToasts";
 import { Toast, ToastWords } from "@/ui/Toast";
 import { focusEvent, useReminderFocus, useReminders } from "@/ui/useReminders";
 import { readTrash } from "@/ui/trashApi";
@@ -2200,21 +2201,6 @@ function FolderRun({
   );
 }
 
-/** The question of two writers on a quiz, under the page header: the same questions, changed twice. */
-function QuizConflict({ onKeep, onTheirs }: { onKeep(): void; onTheirs(): void }) {
-  return (
-    <div className="dag-quiz__conflict" role="alert" data-dag-quiz-conflict="">
-      <span>Somebody changed the same questions while you were editing.</span>
-      <button type="button" data-dag-quiz-keep="" onClick={onKeep}>
-        Keep mine
-      </button>
-      <button type="button" data-dag-quiz-theirs="" onClick={onTheirs}>
-        Use theirs
-      </button>
-    </div>
-  );
-}
-
 /**
  * A quiz's own page: the form that edits it, and the run that practises it — `?quiz=`,
  * and `&run=1` for the run. A snapshot is the sheet, every question with its answers.
@@ -2307,7 +2293,6 @@ function QuizApp({
           {exportMenu}
         </Toolbar>
       )}
-      {file.state.status === "conflict" ? <QuizConflict onKeep={file.keepMine} onTheirs={file.useTheirs} /> : null}
     </>
   );
   /* *Practice* is the page's main action while the quiz is not being run. */
@@ -2384,15 +2369,14 @@ function QuizApp({
       );
   else
     body = (
-      <QuizEditor name={name} scheme={scheme} text={file.text} onChange={file.change} target={target} onTargetShown={clearTarget}>
-        <span
-          className="dag-quiz__status"
-          data-dag-quiz-saving={file.state.status === "ready" && file.state.saving ? "" : undefined}
-        >
-          {/* What is unfinished is the form's to say, under the description, with a way to it (#257). */}
-          {file.state.status === "ready" && file.state.failed ? "Not saved yet. Trying again." : ""}
-        </span>
-      </QuizEditor>
+      <QuizEditor
+        name={name}
+        scheme={scheme}
+        text={file.text}
+        onChange={file.change}
+        target={target}
+        onTargetShown={clearTarget}
+      />
     );
 
   return (
@@ -2400,6 +2384,7 @@ function QuizApp({
       {asking ? null : pageHeader({ action: practiceAction })}
       {body}
       {cards}
+      <DocSaveToasts kind="quiz" file={file} />
     </div>
   );
 }
